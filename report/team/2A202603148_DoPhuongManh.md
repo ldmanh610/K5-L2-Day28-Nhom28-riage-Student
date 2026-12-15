@@ -15,10 +15,11 @@
 3. **Tính Recall có trọng số theo class (`8đ`, bàn giao cho P4 đưa vào `report/team/group_report.md`):**
    - Xây dựng bộ trọng số an toàn theo mức độ nghiêm trọng (`Class 1=1, Class 2=1, Class 3=2, Class 4=2, Class 5=3`, tổng mẫu số trọng số `9335`): Recall có trọng số giảm **`−7,3` điểm %** từ `83,5% (7797/9335)` ở v1 xuống `76,3% (7118/9335)` ở v2 (gấp đôi mức giảm `−3,6` điểm % của recall thường; riêng Class 5 chiếm `630/679 = 92,8%` tổng điểm trọng số bị mất), kèm kiểm độ nhạy với bộ trọng số `1,1,1,2,2` (`−5,4` điểm %) và báo cáo IDSW tách riêng (`49 → 94`).
 4. **T4 · Phân loại nguyên nhân gốc (Cụm 2, 8 episode `#25–32` & review chéo `#33–40`):**
-   - Phân tích định lượng 8 episode `#25–32` của mẫu `NHOM28` (gồm `4 SNS`, `2 MDL`, `1 PRC`, `1 LBL`; `8/8` có đối chiếu `v1 vs v2`, số điểm LiDAR, khoảng cách, dịch frame và bằng chứng số) gửi P5 (Đức Mạnh) kiểm chéo và P2 (Hưng) hợp nhất vào `ket-qua/triage.json`.
-   - Sẵn sàng đối chiếu định lượng và kiểm chéo toàn bộ 8 episode `#33–40` của P4 (Trang) bằng cùng bộ kiểm chứng `evalkit`.
+   - Phân tích định lượng 8 episode `#25–32` của mẫu `NHOM28` (khớp 100% với `ket-qua/sample40.json`, gồm `4 SNS`, `2 MDL`, `1 PRC`, `1 LBL`; `8/8` có đối chiếu `v1 vs v2`, số điểm LiDAR, khoảng cách, dịch frame và bằng chứng số) gửi P5 (Đức Mạnh) kiểm chéo và P2 (Hưng) hợp nhất vào `ket-qua/triage.json`.
+   - Hoàn tất phản biện chéo độc lập đủ `8/8` episode `#33–40` của P4 (Trang) bằng `evalkit` và mật độ điểm BEV: đồng ý `6/8` mã gốc, phát hiện và đề nghị hiệu chỉnh `2/8` ca gán lệch nguyên nhân (1 ca `SNS → PRC` do lệch `+1` frame và 1 ca `PRC → LBL` do hộp nhãn ma `0` điểm) cùng bổ sung số đo đối chiếu `v1` cho 1 ca `PRC`.
 5. **Phần nâng cao (`+6đ`) · Công cụ Triage Radar (`src/tinh-nang/triage_radar.py`, `src/tinh-nang/README.md`):**
    - Xây dựng công cụ CLI chạy trực tiếp trên `student_pack/` chỉ bằng thư viện chuẩn Python + `numpy` + `evalkit`, tự động quét lệch frame `PRC`, mất cung góc `SNS`, sàng lọc nguyên nhân sơ bộ cho `1009` episode toàn 5 sequence & mẫu `40`, kiểm sức khỏe `1763` track nhãn độc lập không nhìn `v2`, và kiểm cứng cú pháp + ID động cho `ket-qua/fixes.csv` khớp 100% parser `error_triage.html`.
+   - Được P3 (Tài) sử dụng trực tiếp để kiểm định bản chốt `ket-qua/fixes.csv` trước mốc tag `fixes-d28`: xác nhận **`30/30` dòng hợp lệ, `0` lỗi cú pháp và `0` lỗi ID**.
 
 ## Kiểm chứng và điều đã học
 
