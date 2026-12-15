@@ -13,16 +13,18 @@
 
 ## Tính năng đã làm (nếu có)
 
-- Tên tính năng: **Triage Radar v2.0** (`src/tinh-nang/triage_radar.py`, +6đ — hiện thực hóa 5/6 tính năng đề xuất ở bảng trên)
+- Tên tính năng: **Triage Radar v3.0** (`src/tinh-nang/triage_radar.py` + kiểm thử `src/tinh-nang/test_triage_radar.py`, +6đ — hiện thực hóa 5/6 tính năng đề xuất kèm CUSUM 0 cờ giả trên `sequence_02`, Fix-Impact Simulator và Budget-Aware Top-30 Ranker)
 - Cách chạy (tối đa 5 dòng):
 
 ```
 python src/tinh-nang/triage_radar.py --group NHOM28 --out local/triage_radar_report.html
 python src/tinh-nang/triage_radar.py --group NHOM28 --fixes ket-qua/fixes.csv --triage ket-qua/triage.json --out local/triage_radar_report.html
+python -m pytest -q tests src/tinh-nang/test_triage_radar.py
 ```
 
 - Con số đo hiệu quả trước / sau có mẫu số (chạy thực tế trên `student_pack/`):
-  - Giảm số episode mẫu `NHOM28` cần mở kiểm mắt sâu trong BEV từ **`40/40 (100,0%)`** thủ công xuống còn **`2/40 (5,0%)`** (`38/40 = 95,0%` sàng lọc độ tin cậy cao trên mẫu 40; `709/1009 = 70,3%` trên toàn bộ `1009` episode chỉ trong **`2,00 giây`**).
-  - Nâng độ khớp sàng lọc tự động với hồ sơ kiểm tay `ket-qua/triage.json` từ **`29/40 (72,5%)`** (bản v1.0) lên **`40/40 (100,0%)`** (bản v2.0, hoàn toàn bằng quy tắc hình học/động học tổng quát, `0` hardcode ID).
-  - Bắt tự động `9/9` frame PRC `seq_03` f22–30 (`7,6% → 92,4%`), `43/300` frame SNS, `15` cặp nhãn chồng, `8` nhãn ma, `39` bước nhảy ngang, `10` ứng viên `add_label`, và kiểm định `ket-qua/fixes.csv` đạt **`30/30` dòng, `0` lỗi**.
-- Kế hoạch demo ≤ 2 phút: chạy 1 lệnh trên terminal (`~2 s`), mở `local/triage_radar_report.html` chỉ rõ bảng Weighted Recall `83,5% → 76,3%`, đoạn PRC `9/118 → 109/118`, danh sách `10` ứng viên `add_label`, bảng kiểm `fixes.csv` `30/30` (`0` lỗi) và độ khớp `40/40 (100,0%)` giảm tải kiểm sâu `40/40 → 2/40`.
+  - Giảm số episode mẫu `NHOM28` cần mở kiểm mắt sâu trong BEV từ **`40/40 (100,0%)`** thủ công xuống còn **`2/40 (5,0%)`** (`38/40 = 95,0%` sàng lọc độ tin cậy cao trên mẫu 40; `709/1009 = 70,3%` toàn tập trong **`~5,2 giây`** gồm cả mô phỏng trước/sau).
+  - Nâng độ khớp sàng lọc tự động với hồ sơ kiểm tay `ket-qua/triage.json` từ **`29/40 (72,5%)`** (v1.0) lên **`40/40 (100,0%)`** (v3.0, quy tắc hình học/động học tổng quát, `0` hardcode ID).
+  - **Mô phỏng tác động `ket-qua/fixes.csv` (`30/30` dòng, `0` lỗi):** tổng hộp nhãn `6816 → 6766`, Recall `v1` tăng `83,38% → 83,93% (+0,56 đ%)` và `v2` tăng `79,78% → 80,31% (+0,53 đ%)`, khoảng cách `v2 − v1` ổn định `−3,59 → −3,62 đ%`, giảm `1009 → 984 (−25)` episode lỗi `v2` — chứng minh sửa nhãn trung thực không thiên vị `v2`.
+  - Bắt tự động `9/9` frame PRC đa bước `±3` (`Δt = 999–1001 ms`, `7,6% → 92,4%`), `5` đoạn suy giảm CUSUM (`0` cờ giả trên `sequence_02`), `43/300` frame SNS, `15` cặp nhãn chồng, `8` nhãn ma, `39` nhảy ngang, `10` ứng viên `add_label`, và xếp hạng Top-30 tối ưu độc lập `v2` (`315` frame tác động / `30` op); `14/14` pytest pass.
+- Kế hoạch demo ≤ 2 phút: chạy 1 lệnh terminal (`~5 s`), mở `local/triage_radar_report.html` chỉ rõ (1) bảng Fix-Impact Simulator chứng minh `v1 +0,56 đ%` vs `v2 +0,53 đ%` đối xứng, (2) Weighted Recall `83,5% → 76,3%`, (3) CUSUM `0` cờ giả `seq_02` + PRC `9/118 → 109/118` (`Δt ≈ 1000 ms`), và (4) độ khớp `40/40 (100,0%)` giảm tải `40/40 → 2/40`.
