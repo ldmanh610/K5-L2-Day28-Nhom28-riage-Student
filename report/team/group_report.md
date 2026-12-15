@@ -21,7 +21,7 @@ Quy phần suy giảm recall cho từng nguyên nhân: **chưa đủ chứng c�
 
 ## Căn cứ sửa nhãn
 
-`ket-qua/fixes.csv` gồm **30/30 thao tác** (đúng giới hạn), đã kiểm cú pháp khớp parser `error_triage.html` (0 lỗi): `delete_label` ×9 (nhãn ma/không điểm LiDAR, gồm `04-L1201` f8–12 0 điểm trong khi cùng vùng tới 2767 điểm), `set_yaw` ×11 (góc lệch >90° so với vector vận tốc), `set_size` ×5 (kích thước phi lý so với phân bố lớp), `set_class` ×3 (class sai kích thước vật lý), `merge` ×1, `split` ×1. Nhóm còn ghi nhận **2 ca thiếu nhãn trên vật thật** (`05-fp-P20128-12` f12,14,15 ~1023 điểm; `05-fp-P20027-10` f10–14 ~1117–4122 điểm) nhưng `fixes.csv` chưa có op `add_label` → khuyến nghị đội gán nhãn bổ sung thủ công trên CVAT.
+`ket-qua/fixes.csv` gồm **30/30 thao tác** (đúng giới hạn, đã kiểm cú pháp & ID động khớp parser `error_triage.html`, `0` lỗi): **`delete_label` ×10** (dòng `#1–9` nhãn ma `0` điểm LiDAR ở khoảng gần gồm `#4` `seq_04-L1201` f8–12 `0` điểm trong khi cùng cung góc có `99–175` điểm, và dòng `#19` `seq_01-L1350` f39–43 xóa track chồng khít `L1339` cách `0,04–0,18 m`), **`set_size` ×6** (dòng `#10–15` chuẩn hóa kích thước xe con bị phình phi lý `> 5,0 m` về trung vị ổn định của chính track, gồm `#12` `seq_04-L1351`), **`set_class` ×3** (dòng `#16–18` sửa class sai so với kích thước vật lý sedan), **`merge` ×1** (dòng `#20` gộp cặp track đứt đoạn `seq_01` `L1225+L1233`), **`split` ×1** (dòng `#21` tách track nhảy đối tượng `seq_04-L1330` tại f28) và **`set_yaw` ×9** (dòng `#22–30` sửa góc hướng lật `~180°` ngược vector vận tốc trên `seq_01-L1244` f23–27 và `seq_04-L1378` f45–48). Nhóm còn ghi nhận **2 ca thiếu nhãn trên vật thật** (`05-fp-P20128-12` f12,14,15 ~1023 điểm; `05-fp-P20027-10` f10–14 ~1117–4122 điểm) nhưng `fixes.csv` chưa có op `add_label` → khuyến nghị đội gán nhãn bổ sung thủ công trên CVAT.
 
 ## Phát hiện
 
@@ -29,7 +29,7 @@ Quy phần suy giảm recall cho từng nguyên nhân: **chưa đủ chứng c�
 | --- | --- | --- | --- | --- |
 | 1 | MDL — hồi quy Class 5 | Recall `84,5% (441/522)` → `44,3% (231/522)`; `10–25 m` sụt `−72,6đ%` (`92,0%→19,4%`); `≥20 điểm` vẫn sụt `−60,0đ%` | Rà lại head/anchor cho đối tượng nhỏ VRU trước khi release v2 | Rất cao |
 | 2 | MDL — kích thước xe lớn | Nhãn `l≈12,0 m` ổn định nhưng v2 co còn `7,3–7,7 m` (IoU `0,51–0,63`) trên `seq_02-L1140`, `seq_03-L1363` | Kiểm tra nhánh ước lượng kích thước của v2 cho cls 3 | Cao |
-| 3 | PRC — lệch frame sau gap | `seq_03` f22–30 recall `7,6% (9/118)` cả hai bản; dịch `preds[f+1]` khớp `92,4% (109/118)`; `seq_04` f8–12 tương tự | Chuẩn hóa bù ego/timestamp quanh khoảng đứt dữ liệu | Cao |
+| 3 | PRC — lệch frame sau gap | `seq_03` f22–30 recall `7,6% (9/118)` cả hai bản; dịch `preds[f+1]` khớp `92,4% (109/118)`; và đổi ID đồng loạt ngay tại gap `seq_03` f4→f5 (`dt=13500 ms`) | Chuẩn hóa bù ego/timestamp quanh khoảng đứt dữ liệu | Cao |
 | 4 | SNS — mất cung góc | `43/300` frame 0-điểm theo đợt: `seq_01` f44–49, `seq_03` f38–51, `seq_04` f10–24 (`97,3%` hộp cung `0–120°` = 0 điểm), `seq_05` f44–49 | Giám sát coverage LiDAR; đánh dấu đoạn mất cung trong pipeline | Cao |
 | 5 | LBL — nhãn ma/trùng/thiếu | `L1201` 0 điểm/4 m suốt 5 frame; `L1471`/`L1490` chồng `0,03–0,09 m`; `P20027`/`P20128` vật thật thiếu nhãn (1023–4122 điểm) | Dọn nhãn ma, gộp trùng; bổ sung `add_label` vào `fixes.csv` | Trung bình |
 
