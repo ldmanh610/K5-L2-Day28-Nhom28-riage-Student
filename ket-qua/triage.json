@@ -1,0 +1,202 @@
+[
+  {
+    "ep": "01-size-L1101-0",
+    "root_cause": "MDL",
+    "evidence": "Xe lon L1101 (cls=3, khong gap) co nhan on dinh l=12.30-13.20 m (TB 12.69x3.21x3.10 m) o 6 frame f0-5, 215-633 diem LiDAR (trung vi 344 diem, cach 32.5-54.1 m); v1 (P20022) khop chuan l=11.96-13.28 m (IoU 0.81-0.95, 0 loi size) nhung v2 co ngan con 7.42-8.23 m (TB 7.82 m, ti le 1.62x, IoU 0.56-0.61)"
+  },
+  {
+    "ep": "05-id-L1230-16",
+    "root_cause": "MDL",
+    "evidence": "Xe con L1230 (cls=1, f11-18, khong gap quanh f13-17 voi dt=999-1001 ms) co kich thuoc on dinh 4.18-4.70 m va cuc nhieu diem o f14-15 (1035 va 1041 diem o 7.6-8.2 m) va f16 (235 diem o 17.9 m); v1 (P20118) bam lien tuc f11-18 (IoU 0.69-0.88, 0 IDSW) nhung v2 bo sot f14-15 roi cap ID moi P20119->P20165 tai f16 (IoU 0.85)"
+  },
+  {
+    "ep": "03-cls-L1112-7",
+    "root_cause": "LBL",
+    "evidence": "Tai f7 (1038 diem, cach 12.8 m, khong gap tai f7), track nhan 1-frame L1144 (cls=2, 4.43x1.82x2.00 m, 1040 diem) bi gan chong khit len cung 1 xe voi L1112 (cls=1, 4.31x1.82x1.94 m, f0-18) cach nhau 0.03 m (IoU 0.95); ca v1 (P20046) va v2 (P20045) deu bao cung loi cls=2 tai f7 (IoU 0.93) roi quay lai cls=1 o f8-18"
+  },
+  {
+    "ep": "04-id-P20164-23",
+    "root_cause": "MDL",
+    "evidence": "Hai xe con song song 2 lan rieng biet L1287 (x~10.0-10.7 m, 558 diem tai f23) va L1289 (x~13.1-14.5 m, 634 diem tai f23) cach nhau ~4.2 m, o 18.5-19.0 m, khong gap; v1 bam tach bach 0 IDSW (P20172->L1287, P20174->L1289 suot f21-26, IoU 0.70-0.91) nhung v2 trao cheo P20164 tu L1289 sang L1287 va P20162 nguoc lai dung tai f23 (IoU 0.87)"
+  },
+  {
+    "ep": "04-yaw-L1282-21",
+    "root_cause": "MDL",
+    "evidence": "Xe 2 banh L1282 (cls=4, 14-32 diem, 33.4-42.6 m, khong gap) di chuyen huong bu ego 184.4-188.6 deg (khop nhan f21=176.1 deg, f22=193.8 deg, f24=188.3 deg); v1 (P20176) 0 loi yaw (dy=0.0-1.2 deg ca 4 frame) nhung v2 (P20166) lat nguoc 178.8-180.0 deg o f21-23 (du doan 356.6/13.8 deg nguoc chieu chuyen dong) roi ve dy=0.8 deg o f24; luu y phu nhan L1282 co 1 frame nhay yaw f23 (349.1 deg) nhung khong giai thich duoc f21-22"
+  },
+  {
+    "ep": "04-cls-L1268-20",
+    "root_cause": "MDL",
+    "evidence": "Xe con L1268 (cls=1, f20-23, khong gap) co kich thuoc sedan chuan 3.94-4.45x1.69-1.81x1.40-1.53 m, 92-166 diem LiDAR (trung vi 147 diem, cach 23.5-37.9 m); v1 (P20154) phan loai dung cls=1 ca 4 frame (IoU 0.76-0.93) nhung v2 (P20144) du doan nham thanh cls=2 ca 4 frame (score 0.92-0.95) du hop v2 chi co kich thuoc 4.30x1.74x1.45 m"
+  },
+  {
+    "ep": "02-id-L1319-46",
+    "root_cause": "MDL",
+    "evidence": "Nguoi di bo L1319 (cls=5, f39-46, khong gap) co 28-196 diem LiDAR o vung 9.7-32.6 m (f41-45), kich thuoc on dinh 0.56-0.80x0.46-0.80x1.57-1.73 m; v1 (P20211) bam lien tuc f40-46 (IoU 0.43-0.84, 0 IDSW) nhung v2 bo sot 5 frame lien tiep f41-45 (hoi quy Class 5) roi cap ID moi P20203->P20221 khi xuat hien lai o f46 (44.4 m, 13 diem, IoU 0.43)"
+  },
+  {
+    "ep": "05-id-L1471-39",
+    "root_cause": "LBL",
+    "evidence": "Track nhan L1471 (cls=1) dot ngot nhay vi tri va chieu cao tu h=1.42 m (f38) sang h=2.33 m (f39) de chong khit len L1490 (cls=2, 4.67x2.18x2.42 m) cach nhau 0.09 m (IoU 0.94, f39, 387 diem) va 0.03 m (IoU 0.97, f40, 505 diem), dong thoi tu doi cls 1->2->1 o f43-45; ca v1 (P20360/P20371) va v2 (P20358/P20369) deu bi cung loi IDSW tai f39-40"
+  },
+  {
+    "ep": "05-id-L1427-33",
+    "root_cause": "LBL",
+    "evidence": "Track nhan L1427 (cls=1, f29-35) nhay ngang x tu -4.37 m (f32, 64 diem) sang -8.46 m (f33, 13 diem, chenh ~4.1 m) va nhay chieu dai l=3.92->4.63 m sang 1 xe khac; ca v1 (P20301->P20310) va v2 (P20300->P20309) cung bao loi IDSW tai f33 (IoU 0.85) trong khi P20300 van bam dung xe cu L1423"
+  },
+  {
+    "ep": "03-id-L1307-37",
+    "root_cause": "MDL",
+    "evidence": "Xe 2 banh L1307 (cls=4, f29-40, khong gap) co rat nhieu diem LiDAR o f34-36 (343, 702, 416 diem o 6.8-11.6 m) va f37 (218 diem o 16.1 m); v1 (P20199) bam lien tuc f31-40 (IoU 0.71-0.95, 0 IDSW) nhung v2 bo sot 3 frame gan f34-36 roi cap ID moi P20195->P20219 tai f37 (IoU 0.93)"
+  },
+  {
+    "ep": "05-id-L1490-40",
+    "root_cause": "LBL",
+    "evidence": "Track nhan 2-frame L1490 (cls=2, 4.67-4.68x2.18-2.20x2.27-2.42 m, 439-505 diem) bi gan trung chong khit len cung 1 xe voi L1471 (cls=1) tai f39 (d=0.09 m, IoU 0.94) va f40 (d=0.03 m, IoU 0.97); ca v1 (P20360->P20371) va v2 (P20358->P20369) cung doi ID tai f40 (IoU 0.90)"
+  },
+  {
+    "ep": "01-cls-L1350-40",
+    "root_cause": "LBL",
+    "evidence": "Track nhan L1350 (cls=1, f39-43, 42-126 diem) bi gan chong khit len cung 1 xe voi L1339 (cls=2) cach nhau 0.04-0.18 m (IoU 0.88-0.96) suot 5 frame f39-43; ca v1 va v2 deu bao cung loi cls=2 (P20223, IoU 0.83-0.84) tai f40 va f43"
+  },
+  {
+    "ep": "03-id-L1136-8",
+    "root_cause": "MDL",
+    "evidence": "Xe con L1136 (cls=1, f5-18, khong gap tai f8) co 1815 diem LiDAR o 6.4 m (f6-14 deu 1241-1970 diem), kich thuoc on dinh; v1 (P20027) bam lien mach f5-18 (IoU 0.88-0.98, 0 IDSW) nhung v2 trao cheo ID P20027<->P20028 giua L1136 va xe lan canh L1131 (cach 3.2 m) tai f8 (IoU 0.93)"
+  },
+  {
+    "ep": "04-id-P20225-39",
+    "root_cause": "MDL",
+    "evidence": "Trong v1, P20232 bam xe con L1358 (cls=1, yaw 269 deg, f33-38, 103-130 diem) va P20234 bam xe tai L1361 (cls=2, yaw 92 deg, f39-40, 92-270 diem) tach bach 0 IDSW; nhung v2 trao cheo P20225 tu L1358 sang L1361 tai f39 (266 diem, 37.4 m, IoU 0.91, khong gap)"
+  },
+  {
+    "ep": "05-cls-L1471-39",
+    "root_cause": "LBL",
+    "evidence": "Track nhan L1471 (cls=1) nhay tu xe con h=1.42 m (f38) sang de chong len L1490 (cls=2, 4.67x2.18x2.42 m) cach 0.09 m (IoU 0.94, 387 diem) tai f39, dong thoi tu doi cls 1->2->1 o f43-45; ca v1 (P20371) va v2 (P20369) cung bao loi cls=2 tai f39 (IoU 0.71)"
+  },
+  {
+    "ep": "04-size-L1351-30",
+    "root_cause": "LBL",
+    "evidence": "Nhan xe con L1351 (cls=1) o f29 co kich thuoc chuan 4.48x1.94x1.54 m (27 diem) nhung dot ngot phinh to thanh 5.00-6.07x2.28-2.62x1.89-2.30 m (TB 5.36x2.43x2.09 m) suot f30-34 (30-1215 diem, khong gap); ca v1 (P20225) va v2 (P20217) deu du doan dong nhat 3.95x1.82x1.58 m (IoU 0.52-0.58) khop kich thuoc xe con that"
+  },
+  {
+    "ep": "01-yaw-L1416-50",
+    "root_cause": "MDL",
+    "evidence": "L1416 (cls=4) co 31-39 diem LiDAR (trung vi 35.5 diem) o 27.6-32.0 m, huong nhan on dinh 264.3-274.5 deg (nhay 6.9 deg), khong gap; ban v1 0 loi yaw nhung v2 (P20291) tu lat nguoc 178-180 deg o f50-53 roi quay ve lech 0-1 deg o f54-55"
+  },
+  {
+    "ep": "05-id-P20358-39",
+    "root_cause": "LBL",
+    "evidence": "L1471 (cls=1) va L1490 (cls=2) bi gan chong len cung 1 xe tai f39-40 cach nhau 0.03-0.09 m (387-505 diem) va L1471 nhay tu xe h=1.42 m (f38) sang h=2.33 m (f39); ca v1 va v2 deu bam on dinh (IoU 0.88-0.94, 383-515 diem)"
+  },
+  {
+    "ep": "02-size-L1140-4",
+    "root_cause": "MDL",
+    "evidence": "Xe lon L1140 (cls=3) co nhan on dinh l=9.78-12.82 m (TB 11.99x2.79x3.23 m), trung vi 582.5 diem (toi 9007 diem o 10.8 m), khong gap; v1 khop chuan IoU 0.78-0.92 (0 loi size) nhung v2 (P20040) co ngan con 7.33 m (ti le 1.64x, IoU 0.51-0.60) ca 9 frame f4-13"
+  },
+  {
+    "ep": "01-id-P20260-56",
+    "root_cause": "LBL",
+    "evidence": "3 track nhan L1385 (c=1), L1404 (c=2), L1434 (c=1) chong khit/nhay de len cung 1 xe do tai (2.90, -34.04) cach nhau 0.04-0.08 m (156-161 diem) trong f52-59; ca v1 va v2 giu dung vi tri (d=0.00 m, IoU 0.76-0.89, 83-155 diem)"
+  },
+  {
+    "ep": "01-cls-L1339-43",
+    "root_cause": "LBL",
+    "evidence": "Cung 1 xe bi gan trung 2 track nhan L1339 (cls=2) va L1350 (cls=1) cach nhau 0.04-0.18 m suot 5 frame f39-43 (42-126 diem), dong thoi L1339 tu doi cls 2->1->2 o f38; ca v1 va v2 cung bao loi cls tai f43 (P20231 khop IoU 0.75)"
+  },
+  {
+    "ep": "03-size-L1363-50",
+    "root_cause": "MDL",
+    "evidence": "Xe lon L1363 (cls=3) co nhan on dinh l=11.66-12.66 m (TB 12.40x2.87x2.91 m), trung vi 798.5 diem (toi 4502 diem o 17.1 m), khong gap; v1 khop chuan IoU 0.83-0.96 (0 loi size) nhung v2 (P20242) co ngan con 7.43-7.85 m (TB 7.65 m, ti le 1.62x, IoU 0.54-0.63) o 9 frame"
+  },
+  {
+    "ep": "03-id-L1329-51",
+    "root_cause": "SNS",
+    "evidence": "L1329 (cls=1, 22.2 m) bi che khuat hoan toan voi 0 diem LiDAR suot 13 frame lien tiep f38-50 (f35-37 co 17-33 diem), den f51 diem bat lai 78 diem (76-81 diem f51-59); ca v1 va v2 deu mat dau luc 0 diem va cap ID moi khi lo ra (IoU 0.91)"
+  },
+  {
+    "ep": "03-id-L1111-5",
+    "root_cause": "PRC",
+    "evidence": "Tai dung khoang dut du lieu f4->f5 (dt=13500 ms so voi 1000 ms binh thuong, ego[5]=None), 3 track cung luc doi ID (L1108, L1111, L1112); ca v1 va v2 cung doi P20009->P20034 du truoc f2-4 (28-30 diem, IoU 0.84-0.91) va sau f6-8 (28-47 diem, IoU 0.78-0.94) bam on dinh"
+  },
+  {
+    "ep": "03-fp-P20125-22",
+    "root_cause": "PRC",
+    "evidence": "Ngay sau khoang dut f21 (ego[21]=None, dt=2000 ms), P20125 khop dung L1266 o f21 (IoU 0.78, 54 diem) nhung tu f22-26 ca v1 (P20128) va v2 (P20125, 8-526 diem, score 0.55-0.99) cung thanh FP cung 51 episode FP khac do lech dong bo +1 frame doan seq_03 f22-30 (dich preds[f+1] tang khop 9/118=7.6% len 109/118=92.4%)"
+  },
+  {
+    "ep": "03-miss-L1336-39",
+    "root_cause": "SNS",
+    "evidence": "L1336 (cls=1, 18.7-39.3 m, azim -89.6..-90.3 deg) co dung 0 diem LiDAR suot 12 frame lien tiep f39-50 trong cung goc mat tin hieu LiDAR seq_03 f38-51 (-176..-66 deg, 131 hop 0 diem); ca v1 va v2 cung bo sot f39-50 roi bat lai ngay khi diem tro ve 46 diem o f51 (IoU 0.91-0.96)"
+  },
+  {
+    "ep": "04-miss-L1337-29",
+    "root_cause": "MDL",
+    "evidence": "Xe con L1337 (cls=1, khong gap, kich thuoc on dinh 4.42x1.74x1.53 m) co 15, 14, 29 diem LiDAR tai f29-31 o 42.5-44.5 m; ban v1 (P20214) bat tron ca 3 frame f29-31 (IoU 0.67-0.84) nhung v2 bo sot lien tiep 3 frame roi cap ID moi P20221 o f32 (IoU 0.95)"
+  },
+  {
+    "ep": "05-fp-P20128-12",
+    "root_cause": "LBL",
+    "evidence": "P20128 (cls=1, f12, f14-15, khong gap) phat hien ro xe that 4.48x2.25x2.30 m voi 1023 diem tai f12 (19.0 m), 31 diem f14 (37.0 m), 69 diem f15 (60.5 m), score 0.91-0.95; ca v1 (P20127) va v2 (P20128) khop nhau IoU 1.00 nhung khong co bat ky hop nhan nao duoc gan tai vi tri nay"
+  },
+  {
+    "ep": "03-miss-L1259-48",
+    "root_cause": "SNS",
+    "evidence": "L1259 (cls=1, 13.9-24.1 m) dang co 1010-2587 diem o f46-47 thi roi ve dung 0 diem LiDAR o f48-50 khi di vao cung goc mat tin hieu seq_03 (-76.3..-82.2 deg trong -176..-66 deg); ca v1 va v2 cung mat dau f48-50 roi khop lai ngay khi diem bat ve 148 diem o f51 (IoU 0.66-0.91)"
+  },
+  {
+    "ep": "03-miss-L1337-39",
+    "root_cause": "SNS",
+    "evidence": "L1337 (cls=1, 32.5-53.4 m, azim -89.1..-89.6 deg) co 0 diem LiDAR suot 12 frame f39-50 va chi 4 diem o f51 do mat cung goc LiDAR seq_03 f38-51; ca v1 va v2 cung bo sot giong het nhau f39-51 & f53 roi cung khop khi diem tro lai 15-17 diem o f52, f54-59 (IoU 0.66-0.89)"
+  },
+  {
+    "ep": "05-miss-L1514-44",
+    "root_cause": "SNS",
+    "evidence": "Xe tai L1514 (cls=2, 34.1-42.9 m) dang co 478 diem (f43) va 382 diem (f44) thi roi ve 0 diem o f45-46 khi di vao cung goc mat LiDAR seq_05 f44-49 (azim 141.1..164.7 deg trong cung 68..179 deg, 65 hop 0 diem); ca v1 va v2 deu bo sot dong nhat ca 3 frame f44-46"
+  },
+  {
+    "ep": "04-miss-L1105-0",
+    "root_cause": "MDL",
+    "evidence": "Nguoi di bo L1105 (cls=5, 0.80x0.80x1.70 m, f0-3 truoc gap f4) co rat nhieu diem LiDAR: 93, 114, 84, 46 diem o 15.3-30.3 m; ban v1 (P20022) phat hien du 4/4 frame (IoU 0.70-0.83) nhung v2 bo sot 3/4 frame f0, f2, f3 do hoi quy Class 5"
+  },
+  {
+    "ep": "03-miss-L1248-21",
+    "root_cause": "PRC",
+    "evidence": "Ngay tai va sau khoang dut f21 (ego[21]=None, dt=2000 ms), L1248 (cls=5) co 0 diem o f22-23 trong doan seq_03 f22-30 bi lech dong bo +1 frame (ca v1 va v2 cung bo sot f22-23; dich preds[f+1] toan doan f22-30 nang ty le khop tu 9/118=7.6% len 109/118=92.4%); luu y phu tai f21 (48 diem, 20.2 m) v1 bat IoU 0.80 con v2 miss (hoi quy Class 5)"
+  },
+  {
+    "ep": "03-miss-L1259-22",
+    "root_cause": "PRC",
+    "evidence": "Ngay sau khoang dut f21 (dt=2000 ms, ego[21]=None), L1259 (cls=1) duoc khop chuan o f21 (43 diem, IoU 0.85) va f31 (19 diem, IoU 0.85), nhung suot f22-30 ca v1 (P20143) va v2 (P20140) deu bi lech vi tri 1.37-2.68 m (IoU 0.05-0.26, 7 frame miss) do lech dong bo +1 frame (dich preds[f+1] khop 109/118=92.4%)"
+  },
+  {
+    "ep": "04-miss-L1201-8",
+    "root_cause": "LBL",
+    "evidence": "Hop nhan ma L1201 (cls=1) co kich thuoc co dinh tuyet doi 4.41x1.87x1.63 m va dung 0 diem LiDAR suot ca 5 frame f8-12 o 15.1-28.9 m du nam ngoai cung goc mat LiDAR 0..120 deg (azim -118.9..-169.5 va 131.0..152.6 deg); ca v1 va v2 deu khong phat hien 5/5 frame"
+  },
+  {
+    "ep": "01-miss-L1239-24",
+    "root_cause": "MDL",
+    "evidence": "Xe 2 banh L1239 (cls=4, khong gap) co rat nhieu diem LiDAR tai f24-26 (603, 420, 40 diem o 7.6-24.0 m); ban v1 (P20128) bam tron 8/8 frame f21-28 (IoU 0.58-0.89) nhung v2 bo sot lien tiep 3 frame gan f24-26 roi cap ID moi P20189 o f27"
+  },
+  {
+    "ep": "04-miss-L1259-21",
+    "root_cause": "MDL",
+    "evidence": "Nguoi di bo L1259 (cls=5, khong gap) co 142, 144, 52 diem LiDAR tai f21-23 o 13.8-21.6 m; ban v1 (P20149) phat hien du f21-23 (IoU 0.58-0.88) nhung v2 bo sot lien tiep 3 frame do hoi quy Class 5 (luu y phu f24 co 0 diem trong cung goc mat tin hieu seq_04 nen ca v1 va v2 cung miss)"
+  },
+  {
+    "ep": "01-miss-L1242-22",
+    "root_cause": "MDL",
+    "evidence": "Nguoi di bo L1242 (cls=5, khong gap) co 14-87 diem LiDAR (trung vi 40.5 diem) tai 13.1-33.5 m suot f22-27; ban v1 (P20140) phat hien du 6/6 frame (IoU 0.66-0.93) nhung v2 bo sot 5/6 frame f22-25 va f27 do hoi quy Class 5"
+  },
+  {
+    "ep": "04-miss-L1183-11",
+    "root_cause": "SNS",
+    "evidence": "Xe con L1183 (cls=1) co 1578-4577 diem o f7-9 thi roi ve 0 diem LiDAR suot 15 frame f10-24 (13 frame miss) tai azim 96.4..102.5 deg nam trong cung goc mat LiDAR seq_04 f10-24 (0..120 deg, 214/220=97.3% hop 0 diem); ca v1 va v2 cung bo sot roi khop lai ngay khi diem tro ve 153 diem o f25 (IoU 0.89)"
+  },
+  {
+    "ep": "05-fp-P20027-10",
+    "root_cause": "LBL",
+    "evidence": "Xe con that L1137 duoc gan nhan o f4-9 va f15-19 (IoU 0.82-0.97) nhung bi thieu nhan lien tiep 5 frame f10-14 ngay luc xe gan nhat 6.1-11.7 m voi 1117-4122 diem LiDAR (trung vi 1169 diem); ca v1 va v2 (P20027) deu bam lien tuc suot f4-19 voi score 0.91-0.99"
+  }
+]
