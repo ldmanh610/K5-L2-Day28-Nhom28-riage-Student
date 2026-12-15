@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 362" width="1000" height="362" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" role="img">
+<title>Quy trình Lab Ngày 28</title>
+<rect width="1000" height="362" fill="#fff"/>
+<text x="500.0" y="30.0" font-size="18" fill="#1a3355" text-anchor="middle" font-weight="700">Quy trình của nhóm trong 180 phút: từ thẻ báo cáo đến quyết định</text>
+<rect x="18" y="52" width="144" height="168" rx="10" fill="#e8eef7" stroke="#1a3355" stroke-width="1.5"/>
+<text x="90.0" y="74.0" font-size="12" fill="#667085" text-anchor="middle" font-weight="600">T1 · 0–10′</text>
+<text x="90.0" y="96.0" font-size="15" fill="#1a3355" text-anchor="middle" font-weight="700">Đọc thẻ báo cáo</text>
+<text x="90.0" y="122.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">Recall v2 giảm,</text>
+<text x="90.0" y="140.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">IDSW tăng.</text>
+<text x="90.0" y="158.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">Đội mô hình nói:</text>
+<text x="90.0" y="176.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">“do nhãn”</text>
+<rect x="24" y="236" width="132" height="26" rx="5" fill="#101a2b"/>
+<text x="90.0" y="254" font-size="12" fill="#e6edf7" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">model_report.json</text>
+<line x1="90.0" y1="220" x2="90.0" y2="236" stroke="#667085" stroke-dasharray="3 3"/>
+<rect x="182" y="52" width="144" height="168" rx="10" fill="#e8eef7" stroke="#1a3355" stroke-width="1.5"/>
+<text x="254.0" y="74.0" font-size="12" fill="#667085" text-anchor="middle" font-weight="600">T2 · 10–30′</text>
+<text x="254.0" y="96.0" font-size="15" fill="#1a3355" text-anchor="middle" font-weight="700">Tái lập số</text>
+<text x="254.0" y="122.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">evalkit --metrics</text>
+<text x="254.0" y="140.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">đúng giao thức:</text>
+<text x="254.0" y="158.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">IoU BEV 0,3, greedy,</text>
+<text x="254.0" y="176.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">không xét class</text>
+<rect x="188" y="236" width="132" height="26" rx="5" fill="#101a2b"/>
+<text x="254.0" y="254" font-size="12" fill="#e6edf7" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">metrics_repro.md</text>
+<line x1="254.0" y1="220" x2="254.0" y2="236" stroke="#667085" stroke-dasharray="3 3"/>
+<line x1="164.0" y1="136.0" x2="171.0" y2="136.0" stroke="#667085" stroke-width="2"/><polygon points="180.0,136.0 171.0,131.0 171.0,141.0" fill="#667085"/>
+<rect x="346" y="52" width="144" height="168" rx="10" fill="#e8eef7" stroke="#1a3355" stroke-width="1.5"/>
+<text x="418.0" y="74.0" font-size="12" fill="#667085" text-anchor="middle" font-weight="600">T3 · 30–45′</text>
+<text x="418.0" y="96.0" font-size="15" fill="#1a3355" text-anchor="middle" font-weight="700">Cắt lát</text>
+<text x="418.0" y="122.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">khoảng cách, class,</text>
+<text x="418.0" y="140.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">số điểm LiDAR,</text>
+<text x="418.0" y="158.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">vị trí trong sequence</text>
+<rect x="352" y="236" width="132" height="26" rx="5" fill="#101a2b"/>
+<text x="418.0" y="254" font-size="12" fill="#e6edf7" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">slices.md</text>
+<line x1="418.0" y1="220" x2="418.0" y2="236" stroke="#667085" stroke-dasharray="3 3"/>
+<line x1="328.0" y1="136.0" x2="335.0" y2="136.0" stroke="#667085" stroke-width="2"/><polygon points="344.0,136.0 335.0,131.0 335.0,141.0" fill="#667085"/>
+<rect x="510" y="52" width="144" height="168" rx="10" fill="#fff4e5" stroke="#b54708" stroke-width="2.5"/>
+<text x="582.0" y="74.0" font-size="12" fill="#667085" text-anchor="middle" font-weight="600">T4 · 45–90′</text>
+<text x="582.0" y="96.0" font-size="15" fill="#1a3355" text-anchor="middle" font-weight="700">Phân loại mẫu 40</text>
+<text x="582.0" y="122.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">mỗi episode một mã:</text>
+<text x="582.0" y="140.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">LBL · MDL · SNS · PRC</text>
+<text x="582.0" y="158.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">kèm con số làm</text>
+<text x="582.0" y="176.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">bằng chứng</text>
+<rect x="516" y="236" width="132" height="26" rx="5" fill="#101a2b"/>
+<text x="582.0" y="254" font-size="12" fill="#e6edf7" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">triage.json</text>
+<line x1="582.0" y1="220" x2="582.0" y2="236" stroke="#667085" stroke-dasharray="3 3"/>
+<line x1="492.0" y1="136.0" x2="499.0" y2="136.0" stroke="#667085" stroke-width="2"/><polygon points="508.0,136.0 499.0,131.0 499.0,141.0" fill="#667085"/>
+<rect x="674" y="52" width="144" height="168" rx="10" fill="#e8eef7" stroke="#1a3355" stroke-width="1.5"/>
+<text x="746.0" y="74.0" font-size="12" fill="#667085" text-anchor="middle" font-weight="600">T5 · 90–110′</text>
+<text x="746.0" y="96.0" font-size="15" fill="#1a3355" text-anchor="middle" font-weight="700">Sửa nhãn</text>
+<text x="746.0" y="122.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">≤ 30 thao tác,</text>
+<text x="746.0" y="140.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">mỗi dòng có căn cứ</text>
+<text x="746.0" y="158.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">từ điểm LiDAR,</text>
+<text x="746.0" y="176.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">tag fixes-d28</text>
+<rect x="680" y="236" width="132" height="26" rx="5" fill="#101a2b"/>
+<text x="746.0" y="254" font-size="12" fill="#e6edf7" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">fixes.csv</text>
+<line x1="746.0" y1="220" x2="746.0" y2="236" stroke="#667085" stroke-dasharray="3 3"/>
+<line x1="656.0" y1="136.0" x2="663.0" y2="136.0" stroke="#667085" stroke-width="2"/><polygon points="672.0,136.0 663.0,131.0 663.0,141.0" fill="#667085"/>
+<rect x="838" y="52" width="144" height="168" rx="10" fill="#e8eef7" stroke="#1a3355" stroke-width="1.5"/>
+<text x="910.0" y="74.0" font-size="12" fill="#667085" text-anchor="middle" font-weight="600">T6–T7 · 110–180′</text>
+<text x="910.0" y="96.0" font-size="15" fill="#1a3355" text-anchor="middle" font-weight="700">Quyết định</text>
+<text x="910.0" y="122.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">Release / Hold /</text>
+<text x="910.0" y="140.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">Rework kèm</text>
+<text x="910.0" y="158.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">điều kiện; bảo vệ</text>
+<text x="910.0" y="176.0" font-size="12.5" fill="#2d2d2d" text-anchor="middle" font-weight="400">trước đội mô hình</text>
+<rect x="844" y="236" width="132" height="26" rx="5" fill="#101a2b"/>
+<text x="910.0" y="254" font-size="12" fill="#e6edf7" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">group_report.md</text>
+<rect x="844" y="267" width="132" height="26" rx="5" fill="#101a2b"/>
+<text x="910.0" y="285" font-size="12" fill="#e6edf7" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace">decision.md</text>
+<line x1="910.0" y1="220" x2="910.0" y2="236" stroke="#667085" stroke-dasharray="3 3"/>
+<line x1="820.0" y1="136.0" x2="827.0" y2="136.0" stroke="#667085" stroke-width="2"/><polygon points="836.0,136.0 827.0,131.0 827.0,141.0" fill="#667085"/>
+<text x="20.0" y="324.0" font-size="13" fill="#667085" text-anchor="start" font-weight="400">Tệp nền đen là đầu vào hoặc đầu ra của từng chặng. Xem đường dẫn nộp trong SUBMISSION.md.</text>
+<text x="20.0" y="346.0" font-size="13" fill="#667085" text-anchor="start" font-weight="400">Chạy script thì không giới hạn; mẫu 40 episode và 30 thao tác sửa thì có hạn.</text>
+</svg>

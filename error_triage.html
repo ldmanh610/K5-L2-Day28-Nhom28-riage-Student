@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>error_triage · Lab Ngày 28</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#667085;--line:#d9dde3;--acc:#1f5fbf;--warn:#b54708;--bad:#b42318;--ok:#067647}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#14213d;color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header h1{font-size:17px;margin:0;font-weight:600}
+header input{font:inherit;padding:4px 8px;border-radius:6px;border:1px solid #889;width:150px;text-transform:uppercase}
+header button{font:inherit}
+.nda{width:100%;background:#fff4e5;color:#7a3e00;border-radius:6px;padding:6px 10px;font-size:13px}
+nav{display:flex;gap:4px;padding:8px 18px 0;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
+nav button{border:1px solid var(--line);border-bottom:none;background:#eef1f5;padding:7px 14px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit}
+nav button.on{background:#fff;font-weight:600;color:var(--acc)}
+main{padding:14px 18px 40px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 8px}h3{font-size:15px;margin:0 0 6px}
+table{border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:right}
+th{background:#f0f2f5;font-weight:600}
+td.l,th.l{text-align:left}
+.mute{color:var(--mute)}.warn{color:var(--warn)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.chip{display:inline-block;padding:1px 7px;border-radius:10px;color:#fff;font-size:12px;font-weight:600}
+.cause{display:inline-block;padding:1px 6px;border-radius:4px;font-size:12px;font-weight:600;background:#e8eefc;color:#1f3f8f}
+#sampleList{max-height:72vh;overflow:auto;min-width:360px}
+#sampleList table{width:100%}
+#sampleList tr{cursor:pointer}
+#sampleList tr.cur td{background:#e6efff}
+#detail{flex:1;min-width:520px}
+.ev td:first-child{text-align:left;color:var(--mute)}
+.ev td{text-align:left}
+canvas{display:block;background:#fff}
+#bev{background:#0d1117;border-radius:8px}
+.heatwrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{width:100%;min-height:70px;font:inherit;padding:6px;border-radius:6px;border:1px solid var(--line)}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px}
+#fixTable input,#fixTable select{font:inherit;width:88px;padding:2px 4px}
+#fixTable td{text-align:left;vertical-align:top}
+#fixTable .msg{font-size:12px;max-width:260px}
+#err{display:none;margin:18px;padding:14px;border:2px solid var(--bad);border-radius:10px;background:#fff}
+.small{font-size:12px}
+kbd{border:1px solid var(--line);border-radius:3px;padding:0 4px;font-size:12px;background:#f5f5f5}
+</style>
+</head>
+<body>
+<header>
+  <h1>error_triage · Lab Ngày 28 (v2, IoU BEV 0,3)</h1>
+  <label>Mã nhóm <input id="code" maxlength="24" placeholder="VD: NHOM3"></label>
+  <button id="btnCode" class="pri">Lấy mẫu 40 episode</button>
+  <span id="codeInfo" class="small"></span>
+  <div class="nda">Dữ liệu VinFast (thỏa thuận bảo mật): không chụp màn hình trang này, không chia sẻ, không nộp file/ảnh/nhãn VinFast; báo cáo chỉ ghi số tổng hợp. Mọi thứ bạn nhập chỉ lưu trong trình duyệt này (localStorage) cho tới khi bạn bấm xuất tệp.</div>
+</header>
+<nav id="tabs">
+  <button data-tab="report" class="on">1 · Báo cáo đội mô hình</button>
+  <button data-tab="heat">2 · Bản đồ nhiệt episode</button>
+  <button data-tab="sample">3 · Mẫu 40 &amp; phân loại</button>
+  <button data-tab="fixes">4 · Sửa nhãn (fixes.csv)</button>
+</nav>
+<div id="err"></div>
+<main>
+<section id="tab-report" class="on"></section>
+
+<section id="tab-heat">
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <label>Sequence <select id="heatSeq"></select></label>
+      <span id="heatTypes"></span>
+      <label><input type="checkbox" id="heatOnlySample"> chỉ episode trong mẫu</label>
+    </div>
+    <p class="small mute" style="margin:6px 0">Hàng = track có episode (L = track nhãn, P = track dự đoán); cột = frame. Thanh trên cùng: số episode đang mở ở mỗi frame. Vạch đỏ đứt: khoảng đứt dữ liệu (ego = null) nằm trước frame đó. Ô viền đen: episode thuộc mẫu của nhóm. Bấm vào ô để mở episode.</p>
+    <div class="legend" id="heatLegend"></div>
+    <div id="heatInfo" class="small" style="min-height:20px;margin:4px 0"></div>
+    <div class="heatwrap"><canvas id="heat"></canvas></div>
+  </div>
+</section>
+
+<section id="tab-sample">
+  <div class="row">
+    <div class="card" id="sampleList"><p class="mute">Nhập mã nhóm ở trên rồi bấm “Lấy mẫu 40 episode”.</p></div>
+    <div class="card" id="detail"><p class="mute">Chọn một episode ở danh sách bên trái hoặc trên bản đồ nhiệt.</p></div>
+  </div>
+</section>
+
+<section id="tab-fixes">
+  <div class="card">
+    <h2>Bảng sửa nhãn → fixes.csv</h2>
+    <p class="small mute" style="margin:0 0 8px">Tối đa 30 dòng, chấm một lần. Mỗi dòng sửa nhãn (track nhãn, ID từ 1100) dựa trên điểm LiDAR, không dựa trên dự đoán của mô hình. Tách track: track mới nhận ID 30000 + số thứ tự dòng.</p>
+    <table class="small" style="margin-bottom:8px">
+      <tr><th class="l">op</th><th class="l">track</th><th class="l">a1</th><th class="l">a2</th><th class="l">a3</th><th class="l">Ý nghĩa</th></tr>
+      <tr><td class="l">delete_label</td><td class="l">track nhãn</td><td class="l">frame từ</td><td class="l">frame đến</td><td></td><td class="l">xóa các dòng nhãn của track trong khoảng frame (gồm hai đầu)</td></tr>
+      <tr><td class="l">set_size</td><td class="l">track nhãn</td><td class="l">l</td><td class="l">w</td><td class="l">h</td><td class="l">đặt l, w, h (m) cho mọi frame của track</td></tr>
+      <tr><td class="l">set_yaw</td><td class="l">track nhãn</td><td class="l">frame</td><td class="l">yaw (rad)</td><td></td><td class="l">đặt hướng tại một frame</td></tr>
+      <tr><td class="l">set_class</td><td class="l">track nhãn</td><td class="l">class 1–5</td><td></td><td></td><td class="l">đặt class cho mọi frame của track</td></tr>
+      <tr><td class="l">merge</td><td class="l">track giữ lại</td><td class="l">track gộp vào</td><td></td><td></td><td class="l">đổi ID track a1 thành track; hai track không được có frame chung</td></tr>
+      <tr><td class="l">split</td><td class="l">track nhãn</td><td class="l">frame</td><td></td><td></td><td class="l">từ frame a1 trở đi đổi sang ID mới; điểm tách phải nằm giữa track</td></tr>
+    </table>
+    <div class="row" style="align-items:center;margin-bottom:8px">
+      <button id="fixAdd">+ Thêm dòng</button>
+      <button id="fixExport" class="pri">Xuất fixes.csv</button>
+      <label class="small">Nhập fixes.csv <input type="file" id="fixImport" accept=".csv,text/csv"></label>
+      <span id="fixInfo" class="small"></span>
+    </div>
+    <p class="small mute">Các thao tác được kiểm từ trên xuống. Dòng lỗi không thay đổi track. Khi thêm hoặc bỏ dòng trước một lần tách, kiểm lại ID mới trước khi xuất.</p>
+    <table id="fixTable"></table>
+  </div>
+</section>
+</main>
+
+<script>
+// Gói dữ liệu nằm ở student_pack/ cạnh tệp này. Nạp từng tệp; thiếu tệp nào thì báo, không dừng.
+window.D28_MISSING = [];
+(function () {
+  var files = ["student_pack/triage_data.js"];
+  for (var i = 1; i <= 5; i++) files.push("student_pack/sequence_0" + i + "/bev_points.js");
+  for (var j = 0; j < files.length; j++) {
+    document.write('<script src="' + files[j] + '" onerror="D28_MISSING.push(\'' + files[j] + '\')"><\/script>');
+  }
+})();
+</script>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const SEQS = ["sequence_01", "sequence_02", "sequence_03", "sequence_04", "sequence_05"];
+const TYPES = ["miss", "fp", "id", "cls", "yaw", "size"];
+const TCOL = {miss: "#d62728", fp: "#ff7f0e", id: "#9467bd", cls: "#8c564b", yaw: "#17becf", size: "#a0a01a"};
+const TNAME = {miss: "nhãn không được khớp", fp: "dự đoán không khớp nhãn", id: "đổi ID", cls: "lệch class", yaw: "lệch hướng > 90°", size: "lệch kích thước > 1,3×"};
+const CAUSES = [["LBL", "Nhãn"], ["MDL", "Mô hình"], ["SNS", "Cảm biến"], ["PRC", "Quy trình"]];
+const OPS = ["delete_label", "set_size", "set_yaw", "set_class", "merge", "split"];
+const OP_ARGS = {
+  delete_label: ["frame từ", "frame đến", "", ""], set_size: ["l (m)", "w (m)", "h (m)", ""],
+  set_yaw: ["frame", "yaw (rad)", "", ""], set_class: ["class 1–5", "", "", ""],
+  merge: ["track gộp vào", "", "", ""], split: ["frame tách", "", "", ""],
+};
+const MAX_FIX = 30;
+
+function fail(html) {
+  const e = $("#err"); e.style.display = "block"; e.innerHTML = html; $("main").style.display = "none";
+}
+const D = window.D28;
+if (!D) {
+  fail("<h2>Chưa thấy dữ liệu</h2><p>Không nạp được <code>student_pack/triage_data.js</code>. Giải nén gói <b>student_pack</b> để thư mục <code>student_pack/</code> nằm cạnh <code>error_triage.html</code> (thư mục gốc của kho), rồi tải lại trang.</p>");
+  throw new Error("thiếu triage_data.js");
+}
+
+// ------------------------------------------------------------ chỉ mục dữ liệu
+const ALL = [], EP = new Map();
+for (const s of SEQS) for (const e of (D.seqs[s] ? D.seqs[s].episodes : [])) { ALL.push(e); EP.set(e.ep, e); }
+const IDX = {};
+function idx(s) {
+  if (IDX[s]) return IDX[s];
+  const q = D.seqs[s], n = q.n_frames;
+  const o = {lab: [], pred: [], sup: new Map(), labTr: new Map(), predTr: new Map()};
+  for (let f = 0; f < n; f++) { o.lab.push([]); o.pred.push([]); }
+  for (const r of q.labels) { o.lab[r[0]].push(r); if (!o.labTr.has(r[1])) o.labTr.set(r[1], []); o.labTr.get(r[1]).push(r[0]); }
+  for (const r of q.preds) { o.pred[r[0]].push(r); if (!o.predTr.has(r[1])) o.predTr.set(r[1], []); o.predTr.get(r[1]).push(r[0]); }
+  for (const r of q.support) {
+    const k = r[0] + "|" + r[2];
+    if (!o.sup.has(k)) o.sup.set(k, new Array(n).fill(null));
+    o.sup.get(k)[r[1]] = [r[3], r[4]];
+  }
+  return (IDX[s] = o);
+}
+const PTS = {};
+function points(s, f) {
+  const P = window.D28_PTS && window.D28_PTS[s];
+  if (!P || !P.frames || !P.frames[f]) return null;
+  const key = s + "|" + f;
+  if (PTS[key]) return PTS[key];
+  const bin = atob(P.frames[f]), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const dv = new DataView(u8.buffer), m = u8.length >> 1, out = new Float32Array(m), sc = P.scale_m || 0.1;
+  for (let i = 0; i < m; i++) out[i] = dv.getInt16(i * 2, true) * sc;
+  return (PTS[key] = out);   // x0,y0,x1,y1,...
+}
+
+// ------------------------------------------------------------ lấy mẫu (giống evalkit.episodes.sample)
+function fnv1a(str) {
+  let h = 0x811c9dc5;
+  for (const b of new TextEncoder().encode(str)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+function sampleEps(code) {
+  const n = (D.sample && D.sample.n) || 40, nStruct = (D.sample && D.sample.struct) || 24;
+  code = code.trim().toUpperCase();
+  const keyed = ALL.map(e => [fnv1a(code + "|" + e.ep), e]);
+  keyed.sort((a, b) => a[0] - b[0] || (a[1].ep < b[1].ep ? -1 : a[1].ep > b[1].ep ? 1 : 0));
+  const order = keyed.map(k => k[1]), picked = [], seen = new Set();
+  const take = (pred, limit) => {
+    for (const e of order) {
+      if (picked.length >= limit) return;
+      if (!seen.has(e.ep) && pred(e)) { picked.push(e); seen.add(e.ep); }
+    }
+  };
+  take(e => ["id", "cls", "yaw", "size"].includes(e.type), Math.min(nStruct, n));
+  take(e => (e.type === "miss" || e.type === "fp") && e.n_frames >= 3, n);
+  take(() => true, n);
+  return picked;
+}
+
+// ------------------------------------------------------------ trạng thái
+let CODE = "", SAMPLE = [], SIDX = new Map();
+let ST = {triage: {}, fixes: []};
+function stKey() { return "d28:" + (CODE || "_"); }
+function loadState() {
+  try { ST = JSON.parse(localStorage.getItem(stKey()) || "null") || {triage: {}, fixes: []}; }
+  catch (e) { ST = {triage: {}, fixes: []}; }
+  ST.triage = ST.triage || {}; ST.fixes = ST.fixes || [];
+}
+function save() { try { localStorage.setItem(stKey(), JSON.stringify(ST)); } catch (e) { /* hết chỗ: bỏ qua */ } }
+function setCode(code) {
+  CODE = code.trim().toUpperCase();
+  $("#code").value = CODE;
+  localStorage.setItem("d28:last", CODE);
+  loadState();
+  SAMPLE = CODE ? sampleEps(CODE) : [];
+  SIDX = new Map(SAMPLE.map((e, i) => [e.ep, i]));
+  const okCode = /^[A-Z0-9_-]{2,24}$/.test(CODE);
+  $("#codeInfo").innerHTML = CODE ? `Mẫu ${SAMPLE.length}/${ALL.length} episode cho mã <b>${esc(CODE)}</b>` +
+    (okCode ? "" : ' <span class="warn">— nên dùng chữ không dấu, số, “_” hoặc “-” để mẫu giống hệt evalkit</span>') : "";
+  renderSampleList(); renderFixes(); drawHeat();
+}
+function hasDigit(s) { return /\d/.test(s || ""); }
+
+// ------------------------------------------------------------ tab
+function showTab(t) {
+  $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  $$("main section").forEach(s => s.classList.toggle("on", s.id === "tab-" + t));
+  if (t === "heat") drawHeat();
+}
+$$("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+// ------------------------------------------------------------ 1. báo cáo
+const pct = v => v == null ? "—" : (v * 100).toFixed(1).replace(".", ",") + "%";
+const num = (v, d = 2) => v == null ? "—" : (typeof v === "number" ? (Number.isInteger(v) ? String(v) : v.toFixed(d).replace(".", ",")) : String(v));
+function renderReport() {
+  const R = D.report, v1 = R.versions.v1, v2 = R.versions.v2;
+  const rows = [["recall", "Recall", pct], ["precision", "Precision", pct], ["idsw", "ID switch (IDSW)", num], ["frag", "Phân mảnh (Frag)", num],
+    ["tp", "TP", num], ["n_gt", "Số hộp nhãn", num], ["n_pred", "Số hộp dự đoán", num]];
+  let h = `<div class="card"><h2>${esc(R.title)}</h2><p><b>Tuyên bố:</b> ${esc(R.claim)}</p>
+  <p class="small mute">Đây là số do đội mô hình công bố. Nhóm tự tái lập bằng <code>python -m evalkit --metrics …</code> trước khi tin, và ghi vào metrics_repro.md.</p>
+  <table><tr><th class="l">Chỉ số (gộp 5 sequence)</th><th>v1</th><th>v2</th><th>v2 − v1</th></tr>`;
+  for (const [k, lab, f] of rows) {
+    const a = v1.pooled[k], b = v2.pooled[k];
+    const d = (k === "recall" || k === "precision") ? ((b - a) * 100).toFixed(1).replace(".", ",") + " điểm %" : (b - a);
+    h += `<tr><td class="l">${lab}</td><td>${f(a)}</td><td>${f(b)}</td><td>${d}</td></tr>`;
+  }
+  h += `</table></div><div class="card"><h3>Theo sequence</h3><table><tr><th class="l">Sequence</th><th>Recall v1</th><th>Recall v2</th><th>Precision v1</th><th>Precision v2</th><th>IDSW v1</th><th>IDSW v2</th><th>Frag v1</th><th>Frag v2</th><th>Số hộp nhãn</th></tr>`;
+  for (const s of SEQS) {
+    const a = v1.per_sequence[s] || {}, b = v2.per_sequence[s] || {};
+    h += `<tr><td class="l">${s}</td><td>${pct(a.recall)}</td><td>${pct(b.recall)}</td><td>${pct(a.precision)}</td><td>${pct(b.precision)}</td><td>${num(a.idsw)}</td><td>${num(b.idsw)}</td><td>${num(a.frag)}</td><td>${num(b.frag)}</td><td>${num(b.n_gt)}</td></tr>`;
+  }
+  h += `</table></div><div class="card"><h3>Giao thức đánh giá</h3><table>`;
+  for (const [k, v] of Object.entries(R.protocol)) h += `<tr><td class="l mute">${esc(k)}</td><td class="l">${esc(v)}</td></tr>`;
+  h += `</table></div><div class="card"><h3>Số episode lỗi của v2 theo sequence và loại</h3><table><tr><th class="l">Sequence</th>${TYPES.map(t => `<th>${t}</th>`).join("")}<th>Tổng</th><th>Khoảng đứt (trước frame)</th></tr>`;
+  const tot = Object.fromEntries(TYPES.map(t => [t, 0]));
+  for (const s of SEQS) {
+    const c = Object.fromEntries(TYPES.map(t => [t, 0]));
+    for (const e of D.seqs[s].episodes) { c[e.type]++; tot[e.type]++; }
+    h += `<tr><td class="l">${s}</td>${TYPES.map(t => `<td>${c[t]}</td>`).join("")}<td>${D.seqs[s].episodes.length}</td><td>${D.seqs[s].gaps.join(", ") || "—"}</td></tr>`;
+  }
+  h += `<tr><th class="l">Tổng</th>${TYPES.map(t => `<th>${tot[t]}</th>`).join("")}<th>${ALL.length}</th><th></th></tr></table>
+  <p class="small mute">Một episode = (track × loại lỗi × khoảng frame); sự kiện cùng loại, cùng track, cách nhau ≤ 2 frame được gộp.</p></div>`;
+  if (window.D28_MISSING.length) h = `<div class="card warn">Thiếu tệp: ${window.D28_MISSING.map(esc).join(", ")}. Trình xem BEV của sequence đó sẽ không có điểm LiDAR.</div>` + h;
+  $("#tab-report").innerHTML = h;
+}
+
+// ------------------------------------------------------------ canvas tiện ích
+function setupCanvas(cv, w, h) {
+  const r = window.devicePixelRatio || 1;
+  cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+  cv.style.width = w + "px"; cv.style.height = h + "px";
+  const ctx = cv.getContext("2d"); ctx.setTransform(r, 0, 0, r, 0, 0);
+  return ctx;
+}
+
+// ------------------------------------------------------------ 2. bản đồ nhiệt
+const HEAT = {CW: 12, CH: 13, LW: 64, TOP: 44, rows: [], seq: null};
+function heatTypes() { return new Set(TYPES.filter(t => $("#ht-" + t).checked)); }
+function drawHeat() {
+  const s = $("#heatSeq").value; if (!s) return;
+  const q = D.seqs[s], n = q.n_frames, ty = heatTypes(), only = $("#heatOnlySample").checked;
+  const eps = q.episodes.filter(e => ty.has(e.type) && (!only || SIDX.has(e.ep)));
+  const byRow = new Map();
+  for (const e of eps) { const k = e.side + e.track; if (!byRow.has(k)) byRow.set(k, []); byRow.get(k).push(e); }
+  const keys = [...byRow.keys()].sort((a, b) => (a[0] === b[0] ? +a.slice(1) - +b.slice(1) : a[0] === "L" ? -1 : 1));
+  HEAT.rows = keys.map(k => byRow.get(k)); HEAT.seq = s; HEAT.keys = keys;
+  const {CW, CH, LW, TOP} = HEAT, W = LW + n * CW + 12, H = TOP + keys.length * CH + 8;
+  const ctx = setupCanvas($("#heat"), W, Math.max(H, 80));
+  ctx.clearRect(0, 0, W, H); ctx.font = "11px system-ui";
+  // số episode đang mở mỗi frame
+  const cnt = new Array(n).fill(0);
+  for (const e of eps) for (let f = e.f0; f <= e.f1; f++) cnt[f]++;
+  const mx = Math.max(1, ...cnt);
+  ctx.fillStyle = "#98a2b3";
+  for (let f = 0; f < n; f++) { const hh = 26 * cnt[f] / mx; ctx.fillRect(LW + f * CW + 1, 28 - hh, CW - 2, hh); }
+  ctx.fillStyle = "#667085"; ctx.fillText("max " + mx, 4, 12);
+  for (let f = 0; f < n; f += 5) ctx.fillText(String(f), LW + f * CW, TOP - 4);
+  // lưới
+  for (let i = 0; i < keys.length; i++) {
+    const y = TOP + i * CH;
+    if (i % 2) { ctx.fillStyle = "#f6f7f9"; ctx.fillRect(LW, y, n * CW, CH); }
+    ctx.fillStyle = keys[i][0] === "L" ? "#067647" : "#b54708";
+    ctx.fillText(keys[i], 4, y + CH - 3);
+  }
+  for (let i = 0; i < keys.length; i++) {
+    const y = TOP + i * CH;
+    for (const e of HEAT.rows[i]) {
+      ctx.fillStyle = TCOL[e.type];
+      for (const f of e.frames) ctx.fillRect(LW + f * CW + 1, y + 1, CW - 2, CH - 2);
+      if (e.frames.length > 1) { ctx.fillRect(LW + e.f0 * CW + 1, y + CH / 2 - 1, (e.f1 - e.f0) * CW, 2); }
+      if (SIDX.has(e.ep)) { ctx.strokeStyle = "#000"; ctx.lineWidth = 1.5; ctx.strokeRect(LW + e.f0 * CW + .5, y + .5, (e.f1 - e.f0 + 1) * CW - 1, CH - 1); }
+    }
+  }
+  ctx.strokeStyle = "#d92d20"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+  for (const g of q.gaps) { const x = LW + g * CW; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  ctx.setLineDash([]);
+  $("#heatInfo").textContent = `${s}: ${eps.length} episode, ${keys.length} track. ` + (keys.length ? "Rê chuột lên ô để xem mã episode." : "Không có episode nào với bộ lọc này.");
+}
+function heatHit(ev) {
+  const r = $("#heat").getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const i = Math.floor((y - HEAT.TOP) / HEAT.CH), f = Math.floor((x - HEAT.LW) / HEAT.CW);
+  if (i < 0 || i >= HEAT.rows.length || f < 0) return null;
+  return HEAT.rows[i].find(e => e.f0 <= f && f <= e.f1) || null;
+}
+function epLabel(e) {
+  const k = SIDX.has(e.ep) ? ` · mẫu #${SIDX.get(e.ep) + 1}` : "";
+  const c = ST.triage[e.ep] && ST.triage[e.ep].root_cause ? ` · ${ST.triage[e.ep].root_cause}` : "";
+  return `${e.ep} · ${e.type} (${TNAME[e.type]}) · frame ${e.f0}–${e.f1} · ${e.n_frames} frame${k}${c}`;
+}
+
+// ------------------------------------------------------------ 3. mẫu và phân loại
+function renderSampleList() {
+  const box = $("#sampleList");
+  if (!SAMPLE.length) { box.innerHTML = '<p class="mute">Nhập mã nhóm ở trên rồi bấm “Lấy mẫu 40 episode”.</p>'; return; }
+  const done = SAMPLE.filter(e => ST.triage[e.ep] && ST.triage[e.ep].root_cause).length;
+  const withNum = SAMPLE.filter(e => ST.triage[e.ep] && ST.triage[e.ep].root_cause && hasDigit(ST.triage[e.ep].evidence)).length;
+  const cc = Object.fromEntries(CAUSES.map(c => [c[0], 0]));
+  for (const e of SAMPLE) { const t = ST.triage[e.ep]; if (t && cc[t.root_cause] != null) cc[t.root_cause]++; }
+  let h = `<h3>Mẫu của ${esc(CODE)}</h3>
+  <p class="small">Đã gán <b>${done}/${SAMPLE.length}</b>, có số trong bằng chứng <b class="${withNum < done ? "warn" : ""}">${withNum}/${done}</b>. ${CAUSES.map(c => `${c[0]} ${cc[c[0]]}`).join(" · ")}</p>
+  <div class="row" style="gap:6px;margin-bottom:8px">
+    <button id="expTriage" class="pri">Xuất triage.json</button><button id="expSample">Xuất sample40.json</button>
+    <label class="small">Nhập triage.json <input type="file" id="impTriage" accept=".json,application/json"></label>
+  </div>
+  <table><tr><th>#</th><th class="l">Episode</th><th class="l">Loại</th><th>Frame</th><th class="l">Gán</th></tr>`;
+  SAMPLE.forEach((e, i) => {
+    const t = ST.triage[e.ep] || {};
+    const flag = t.root_cause && !hasDigit(t.evidence) ? ' <span class="bad" title="bằng chứng chưa có số">!</span>' : "";
+    h += `<tr data-ep="${esc(e.ep)}" class="${CUR && CUR.ep === e.ep ? "cur" : ""}"><td>${i + 1}</td><td class="l"><code>${esc(e.ep)}</code></td>
+      <td class="l"><span class="chip" style="background:${TCOL[e.type]}">${e.type}</span></td><td>${e.f0}–${e.f1}</td>
+      <td class="l">${t.root_cause ? `<span class="cause">${t.root_cause}</span>` : '<span class="mute">—</span>'}${flag}</td></tr>`;
+  });
+  box.innerHTML = h + "</table>";
+  $$("tr[data-ep]", box).forEach(tr => tr.onclick = () => openEp(tr.dataset.ep));
+  $("#expTriage").onclick = exportTriage; $("#expSample").onclick = exportSample;
+  $("#impTriage").onchange = importTriage;
+}
+
+let CUR = null, CURF = 0;
+const BEV = {range: 30, pts: true, lab: true, pred: true};
+const FIELDS = [
+  ["cls", "Class trội (phía của episode)"], ["track_len", "Độ dài track (số frame)"],
+  ["pts_med", "Số điểm LiDAR trong hộp, trung vị trên episode"], ["pts_min", "Số điểm LiDAR trong hộp, nhỏ nhất"],
+  ["dist", "Khoảng cách tới xe thu, trung vị (m)"], ["near_gap", "Cách khoảng đứt dữ liệu ≤ 1 frame"],
+  ["speed", "Tốc độ track nhãn đã bù ego (m/s)"], ["score", "Điểm tin cậy dự đoán, trung bình"],
+  ["other_ids", "ID phía bên kia liên quan"], ["iou", "IoU BEV trung bình của cặp khớp"],
+  ["lab_size_jump", "Nhảy diện tích l×w của nhãn giữa 2 frame liền kề, lớn nhất (m²)"],
+  ["lab_yaw_jump", "Nhảy hướng nhãn giữa 2 frame liền kề, lớn nhất (°)"],
+  ["lab_lwh", "l, w, h nhãn (trung bình)"], ["pred_lwh", "l, w, h dự đoán (trung bình)"], ["pred_cls", "Class dự đoán"],
+  ["co_eps", "Số episode khác trùng khoảng frame (cả sequence)"],
+];
+const fmt = v => v == null ? "—" : v === true ? "có" : v === false ? "không" : Array.isArray(v) ? (v.length ? v.join(", ") : "—") : typeof v === "number" ? String(v) : esc(v);
+
+function openEp(code) {
+  const e = EP.get(code); if (!e) return;
+  CUR = e; CURF = e.f0;
+  showTab("sample");
+  renderSampleList();
+  const q = D.seqs[e.seq], inS = SIDX.has(e.ep), t = ST.triage[e.ep] || {};
+  const lo = Math.max(0, e.f0 - 3), hi = Math.min(q.n_frames - 1, e.f1 + 3);
+  let h = `<div class="row" style="justify-content:space-between;align-items:center">
+    <h3><code>${esc(e.ep)}</code> <span class="chip" style="background:${TCOL[e.type]}">${e.type}</span></h3>
+    <span>${inS ? `<button id="epPrev">◀</button> mẫu #${SIDX.get(e.ep) + 1}/${SAMPLE.length} <button id="epNext">▶</button>` : '<span class="warn small">Không thuộc mẫu của nhóm: chỉ xem, không gán.</span>'}</span></div>
+  <p class="small">${e.seq} · ${e.side === "L" ? "track nhãn" : "track dự đoán v2"} <b>${e.track}</b> · ${TNAME[e.type]} · frame ${e.f0}–${e.f1} (${e.n_frames} frame: ${e.frames.join(", ")})${q.gaps.length ? ` · khoảng đứt trước frame ${q.gaps.join(", ")}` : ""}</p>
+  <div class="row">
+    <div>
+      <canvas id="bev"></canvas>
+      <div class="row small" style="gap:8px;align-items:center;margin-top:6px">
+        <button id="fPrev">◀</button><input type="range" id="fSlide" min="${lo}" max="${hi}" value="${CURF}" style="width:200px"><button id="fNext">▶</button>
+        <span id="fLab"></span>
+      </div>
+      <div class="row small" style="gap:10px;margin-top:4px">
+        <label>Phạm vi <select id="bRange">${[15, 30, 60].map(r => `<option ${r === BEV.range ? "selected" : ""}>${r}</option>`).join("")}</select> m</label>
+        <label><input type="checkbox" id="bPts" ${BEV.pts ? "checked" : ""}> điểm</label>
+        <label><input type="checkbox" id="bLab" ${BEV.lab ? "checked" : ""}> <span style="color:#12b76a">nhãn</span></label>
+        <label><input type="checkbox" id="bPred" ${BEV.pred ? "checked" : ""}> <span style="color:#f79009">dự đoán v2</span></label>
+      </div>
+      <div id="bevInfo" class="small mute" style="max-width:460px;margin-top:4px"></div>
+      <h3 style="margin-top:10px">Số điểm LiDAR trong hộp theo frame (track ${e.side}${e.track})</h3>
+      <canvas id="ptsChart"></canvas>
+      <p class="small mute" style="margin:2px 0">Nền màu: frame của episode. Vạch đỏ: khoảng đứt. Dấu × xám: track không có hộp ở frame đó.</p>
+    </div>
+    <div style="flex:1;min-width:300px">
+      <table class="ev" style="width:100%">${FIELDS.filter(([k]) => k in e).map(([k, lab]) => `<tr><td>${lab}</td><td><b>${fmt(e[k])}</b></td></tr>`).join("")}</table>
+      <h3 style="margin-top:12px">Nguyên nhân gốc</h3>
+      <div id="causeBox">${CAUSES.map(([c, n]) => `<label style="margin-right:12px"><input type="radio" name="cause" value="${c}" ${t.root_cause === c ? "checked" : ""} ${inS ? "" : "disabled"}> <b>${c}</b> ${n}</label>`).join("")}</div>
+      <textarea id="evText" placeholder="Bằng chứng, phải có ít nhất một con số (vd: điểm trong hộp, khoảng cách, IoU)" ${inS ? "" : "disabled"}>${esc(t.evidence || "")}</textarea>
+      <div class="row small" style="gap:8px;align-items:center;margin-top:4px">
+        <button id="insNum" ${inS ? "" : "disabled"}>Chèn số liệu</button>
+        <button id="toFix">Thêm dòng sửa nhãn cho track này</button>
+        <span id="evWarn"></span>
+      </div>
+      <p class="small mute">“Chèn số liệu” thêm các số đo ở trên vào ô bằng chứng. Bạn vẫn phải viết lập luận: con số nào cho thấy nguyên nhân nào.</p>
+    </div>
+  </div>`;
+  $("#detail").innerHTML = h;
+  if (inS) {
+    const i = SIDX.get(e.ep);
+    $("#epPrev").onclick = () => openEp(SAMPLE[(i - 1 + SAMPLE.length) % SAMPLE.length].ep);
+    $("#epNext").onclick = () => openEp(SAMPLE[(i + 1) % SAMPLE.length].ep);
+  }
+  const setF = f => { CURF = Math.max(lo, Math.min(hi, f)); $("#fSlide").value = CURF; drawBEV(); drawPtsChart(); };
+  $("#fSlide").oninput = ev => setF(+ev.target.value);
+  $("#fPrev").onclick = () => setF(CURF - 1); $("#fNext").onclick = () => setF(CURF + 1);
+  $("#bRange").onchange = ev => { BEV.range = +ev.target.value; drawBEV(); };
+  $("#bPts").onchange = ev => { BEV.pts = ev.target.checked; drawBEV(); };
+  $("#bLab").onchange = ev => { BEV.lab = ev.target.checked; drawBEV(); };
+  $("#bPred").onchange = ev => { BEV.pred = ev.target.checked; drawBEV(); };
+  $$('input[name="cause"]').forEach(r => r.onchange = () => { setTriage({root_cause: r.value}); });
+  $("#evText").oninput = ev => setTriage({evidence: ev.target.value}, true);
+  $("#insNum").onclick = () => { const ta = $("#evText"); ta.value = (ta.value ? ta.value.trimEnd() + " " : "") + numbersText(e); setTriage({evidence: ta.value}); };
+  $("#toFix").onclick = () => addFixFromEp(e);
+  updEvWarn();
+  drawBEV(); drawPtsChart();
+}
+function setTriage(patch, quiet) {
+  if (!CUR || !SIDX.has(CUR.ep)) return;
+  ST.triage[CUR.ep] = Object.assign({root_cause: "", evidence: ""}, ST.triage[CUR.ep], patch);
+  save(); updEvWarn();
+  if (!quiet) renderSampleList();
+  else clearTimeout(setTriage.t), setTriage.t = setTimeout(renderSampleList, 400);
+}
+function updEvWarn() {
+  const t = CUR && ST.triage[CUR.ep], w = $("#evWarn"); if (!w) return;
+  if (!t || !t.root_cause) { w.innerHTML = ""; return; }
+  w.innerHTML = hasDigit(t.evidence) ? '<span class="ok">bằng chứng có số</span>' : '<span class="bad">bằng chứng chưa có số: sẽ không được tính</span>';
+}
+function numbersText(e) {
+  const p = [];
+  p.push(`${e.type} ${e.n_frames} frame (f${e.f0}–f${e.f1}) trên track ${e.side === "L" ? "nhãn" : "dự đoán"} ${e.track} dài ${e.track_len} frame`);
+  if (e.pts_med != null) p.push(`điểm LiDAR trong hộp trung vị ${e.pts_med}, nhỏ nhất ${e.pts_min}`);
+  if (e.dist != null) p.push(`cách xe ${e.dist} m`);
+  p.push(e.near_gap ? "sát khoảng đứt dữ liệu" : "không sát khoảng đứt");
+  if (e.speed != null) p.push(`tốc độ ${e.speed} m/s`);
+  if (e.score != null) p.push(`score ${e.score}`);
+  if (e.iou != null) p.push(`IoU ${e.iou}`);
+  if (e.other_ids && e.other_ids.length) p.push(`ID bên kia ${e.other_ids.join("/")}`);
+  if (e.lab_size_jump != null) p.push(`nhảy l×w nhãn ${e.lab_size_jump} m²`);
+  if (e.lab_yaw_jump != null) p.push(`nhảy hướng nhãn ${e.lab_yaw_jump}°`);
+  if (e.lab_lwh) p.push(`lwh nhãn ${e.lab_lwh.join("×")}`);
+  if (e.pred_lwh) p.push(`lwh dự đoán ${e.pred_lwh.join("×")}`);
+  if (e.pred_cls != null) p.push(`class nhãn ${e.cls} / dự đoán ${e.pred_cls}`);
+  p.push(`${e.co_eps} episode khác cùng khoảng frame`);
+  return p.join("; ") + ".";
+}
+
+// BEV: xe thu tiến theo −y, x sang trái. Vẽ hướng tiến lên trên, trái là trái.
+function targetBox(e, f) {
+  const o = idx(e.seq), rows = (e.side === "L" ? o.lab : o.pred)[f] || [];
+  return rows.find(r => r[1] === e.track) || null;
+}
+function nearestTarget(e, f) {
+  for (let d = 0; d < 80; d++) {
+    for (const g of [f - d, f + d]) { const b = g >= 0 && g < D.seqs[e.seq].n_frames ? targetBox(e, g) : null; if (b) return b; }
+  }
+  return null;
+}
+function corners(r) {
+  const [x, y, l, w, yaw] = [r[2], r[3], r[5], r[6], r[8]], c = Math.cos(yaw), s = Math.sin(yaw);
+  return [[l / 2, w / 2], [l / 2, -w / 2], [-l / 2, -w / 2], [-l / 2, w / 2]].map(([a, b]) => [x + a * c - b * s, y + a * s + b * c]);
+}
+function drawBEV() {
+  const e = CUR; if (!e) return;
+  const S = 460, ctx = setupCanvas($("#bev"), S, S), f = CURF, o = idx(e.seq);
+  const tb = targetBox(e, f), ctr = tb || nearestTarget(e, f) || [0, 0, 0, 0];
+  const x0 = ctr[2], y0 = ctr[3], sc = S / (2 * BEV.range);
+  const tx = x => S / 2 - (x - x0) * sc, ty = y => S / 2 + (y - y0) * sc;
+  ctx.fillStyle = "#0d1117"; ctx.fillRect(0, 0, S, S);
+  // lưới 10 m
+  ctx.strokeStyle = "#1f2733"; ctx.lineWidth = 1;
+  for (let g = Math.ceil((x0 - BEV.range) / 10) * 10; g <= x0 + BEV.range; g += 10) { ctx.beginPath(); ctx.moveTo(tx(g), 0); ctx.lineTo(tx(g), S); ctx.stroke(); }
+  for (let g = Math.ceil((y0 - BEV.range) / 10) * 10; g <= y0 + BEV.range; g += 10) { ctx.beginPath(); ctx.moveTo(0, ty(g)); ctx.lineTo(S, ty(g)); ctx.stroke(); }
+  let nIn = 0;
+  if (BEV.pts) {
+    const P = points(e.seq, f);
+    if (P) {
+      ctx.fillStyle = "#8fb3d9";
+      for (let i = 0; i < P.length; i += 2) {
+        const px = tx(P[i]), py = ty(P[i + 1]);
+        if (px >= 0 && px < S && py >= 0 && py < S) { ctx.fillRect(px, py, 1.6, 1.6); nIn++; }
+      }
+    } else {
+      ctx.fillStyle = "#f97066"; ctx.fillText("Không có điểm LiDAR (thiếu bev_points.js của " + e.seq + ")", 10, 18);
+    }
+  }
+  // xe thu ở gốc tọa độ
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(tx(0), ty(-2.5)); ctx.lineTo(tx(1.2), ty(1.5)); ctx.lineTo(tx(-1.2), ty(1.5)); ctx.closePath(); ctx.fill();
+  const drawBox = (r, col, hi) => {
+    const c = corners(r);
+    ctx.strokeStyle = col; ctx.lineWidth = hi ? 2.6 : 1.1; ctx.globalAlpha = hi ? 1 : 0.75;
+    ctx.beginPath(); c.forEach(([x, y], i) => i ? ctx.lineTo(tx(x), ty(y)) : ctx.moveTo(tx(x), ty(y))); ctx.closePath(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx(r[2]), ty(r[3])); ctx.lineTo(tx((c[0][0] + c[1][0]) / 2), ty((c[0][1] + c[1][1]) / 2)); ctx.stroke();
+    if (hi || BEV.range <= 30) { ctx.fillStyle = col; ctx.font = (hi ? "bold " : "") + "11px system-ui"; ctx.fillText(String(r[1]), tx(r[2]) + 4, ty(r[3]) - 4); }
+    ctx.globalAlpha = 1;
+  };
+  const isT = (r, side) => side === e.side && r[1] === e.track;
+  const others = new Set(e.other_ids || []);
+  if (BEV.lab) for (const r of o.lab[f]) drawBox(r, "#12b76a", isT(r, "L") || (e.side === "P" && others.has(r[1])));
+  if (BEV.pred) for (const r of o.pred[f]) drawBox(r, "#f79009", isT(r, "P") || (e.side === "L" && others.has(r[1])));
+  ctx.fillStyle = "#fff"; ctx.font = "12px system-ui";
+  ctx.fillText(`${e.seq} · frame ${f}${D.seqs[e.seq].gaps.includes(f) ? " · ngay sau khoảng đứt" : ""}`, 8, S - 24);
+  ctx.fillText(`↑ hướng xe tiến (−y) · lưới 10 m · ${nIn} điểm trong khung`, 8, S - 8);
+  const sup = o.sup.get((e.side === "L" ? 0 : 1) + "|" + e.track), sv = sup && sup[f];
+  $("#fLab").textContent = `frame ${f}` + (e.frames.includes(f) ? " (trong episode)" : "");
+  $("#bevInfo").innerHTML = tb
+    ? `Hộp ${e.side === "L" ? "nhãn" : "dự đoán"} ${e.track} ở frame ${f}: x ${tb[2]}, y ${tb[3]}, l×w×h ${tb[5]}×${tb[6]}×${tb[7]} m, yaw ${tb[8]} rad, class ${tb[9]}${tb.length > 10 ? `, score ${tb[10]}` : ""}` + (sv ? `; ${sv[0]} điểm trong hộp, cách ${sv[1]} m.` : ".")
+    : `Track ${e.side}${e.track} không có hộp ở frame ${f}; khung căn theo frame gần nhất có hộp.`;
+}
+function drawPtsChart() {
+  const e = CUR; if (!e) return;
+  const q = D.seqs[e.seq], n = q.n_frames, W = 460, H = 130, L = 34, B = 18, ctx = setupCanvas($("#ptsChart"), W, H);
+  const o = idx(e.seq), sup = o.sup.get((e.side === "L" ? 0 : 1) + "|" + e.track) || new Array(n).fill(null);
+  const mx = Math.max(10, ...sup.map(v => v ? v[0] : 0)), bw = (W - L - 6) / n;
+  const yv = v => H - B - (H - B - 8) * v / mx;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = TCOL[e.type] + "33";
+  for (const f of e.frames) ctx.fillRect(L + f * bw, 4, bw, H - B - 4);
+  ctx.strokeStyle = "#e4e7ec"; ctx.fillStyle = "#667085"; ctx.font = "10px system-ui";
+  for (const v of [0, Math.round(mx / 2), mx]) { ctx.beginPath(); ctx.moveTo(L, yv(v)); ctx.lineTo(W - 4, yv(v)); ctx.stroke(); ctx.fillText(String(v), 2, yv(v) + 3); }
+  for (let f = 0; f < n; f += 10) ctx.fillText(String(f), L + f * bw, H - 4);
+  for (let f = 0; f < n; f++) {
+    const v = sup[f];
+    if (v) { ctx.fillStyle = v[0] < 5 ? "#d92d20" : "#1f5fbf"; ctx.fillRect(L + f * bw + 1, yv(v[0]), Math.max(1, bw - 2), H - B - yv(v[0])); }
+    else { ctx.strokeStyle = "#c0c5cc"; const cx = L + f * bw + bw / 2, cy = H - B - 4; ctx.beginPath(); ctx.moveTo(cx - 2, cy - 2); ctx.lineTo(cx + 2, cy + 2); ctx.moveTo(cx + 2, cy - 2); ctx.lineTo(cx - 2, cy + 2); ctx.stroke(); }
+  }
+  ctx.strokeStyle = "#d92d20"; ctx.setLineDash([3, 3]);
+  for (const g of q.gaps) { const x = L + g * bw; ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x, H - B); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.strokeStyle = "#101828"; ctx.lineWidth = 1.5;
+  const cx = L + CURF * bw + bw / 2; ctx.beginPath(); ctx.moveTo(cx, 2); ctx.lineTo(cx, H - B); ctx.stroke(); ctx.lineWidth = 1;
+}
+
+// ------------------------------------------------------------ xuất / nhập
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportTriage() {
+  const out = SAMPLE.filter(e => ST.triage[e.ep] && ST.triage[e.ep].root_cause)
+    .map(e => ({ep: e.ep, root_cause: ST.triage[e.ep].root_cause, evidence: (ST.triage[e.ep].evidence || "").trim()}));
+  const miss = SAMPLE.length - out.length, noNum = out.filter(t => !hasDigit(t.evidence)).length;
+  if ((miss || noNum) && !confirm(`Còn ${miss} episode chưa gán và ${noNum} bằng chứng chưa có số. Vẫn xuất?`)) return;
+  download("triage.json", JSON.stringify(out, null, 2) + "\n", "application/json");
+}
+function exportSample() {
+  const out = {group_code: CODE, version: D.version || "v2", iou: D.iou, n_episodes_total: ALL.length, sample: SAMPLE.map(e => e.ep)};
+  download("sample40.json", JSON.stringify(out, null, 2) + "\n", "application/json");
+}
+function importTriage(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  file.text().then(txt => {
+    let d = JSON.parse(txt); if (!Array.isArray(d)) d = d.episodes || d.triage || [];
+    if (!Array.isArray(d)) throw new Error("cần danh sách episode");
+    const incoming = new Map(), repeated = new Set();
+    let skip = 0;
+    for (const t of d) {
+      if (!t || !SIDX.has(t.ep) || !CAUSES.some(c => c[0] === t.root_cause)
+          || (t.evidence != null && typeof t.evidence !== "string")) {
+        skip++; continue;
+      }
+      if (incoming.has(t.ep)) repeated.add(t.ep);
+      incoming.set(t.ep, {root_cause: t.root_cause, evidence: t.evidence || ""});
+    }
+    const conflicts = [];
+    let n = 0, same = 0;
+    for (const [ep, answer] of incoming) {
+      if (repeated.has(ep)) { conflicts.push(ep); continue; }
+      const before = ST.triage[ep];
+      if (before && (before.root_cause || before.evidence)) {
+        if (before.root_cause === answer.root_cause && before.evidence === answer.evidence) same++;
+        else conflicts.push(ep);
+        continue;
+      }
+      ST.triage[ep] = answer;
+      n++;
+    }
+    save(); renderSampleList(); if (CUR) openEp(CUR.ep);
+    const summary = `Đã nhập ${n} episode mới. Trùng khớp ${same}. Bỏ qua ${skip} dòng ngoài mẫu hoặc sai định dạng.`;
+    const review = conflicts.length ? `\nGiữ nguyên ${conflicts.length} episode trùng. Xem lại thủ công: ${conflicts.join(", ")}.` : "";
+    alert(summary + review);
+  }).catch(err => alert("Không đọc được triage.json: " + err.message));
+  ev.target.value = "";
+}
+
+// ------------------------------------------------------------ 4. sửa nhãn
+const SPLIT_ID_BASE = 30000;
+const fixNumber = value => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(String(value).trim())
+  && Number.isFinite(Number(value));
+const fixInteger = value => /^[+-]?\d+(?:\.0+)?$/.test(String(value).trim())
+  && Number.isSafeInteger(Number(value));
+
+function fixErrors(fx, labelTracks) {
+  if (!OPS.includes(fx.op)) return ["chọn thao tác"];
+  const seq = fx.seq;
+  if (!Object.hasOwn(D.seqs, seq)) return ["chọn sequence"];
+  if (!fixInteger(fx.track)) return ["track phải là số nguyên"];
+
+  const index = idx(seq), n = D.seqs[seq].n_frames;
+  const tracks = labelTracks ?? index.labTr;
+  const track = Number(fx.track);
+  const frames = tracks.get(track);
+  if (!frames) {
+    const hint = index.labTr.has(track)
+      ? " (đã bị xóa hoặc gộp ở dòng trước)"
+      : index.predTr.has(track) ? " (đây là ID dự đoán; chỉ sửa track nhãn)" : "";
+    return [`không có track nhãn ${track} trong ${seq}${hint}`];
+  }
+
+  const a = [fx.a1, fx.a2, fx.a3, fx.a4].map(value => String(value ?? "").trim());
+  const inRange = value => fixInteger(value) && Number(value) >= 0 && Number(value) < n;
+  const frameError = `frame phải là số nguyên 0–${n - 1}`;
+  switch (fx.op) {
+    case "delete_label": {
+      const end = a[1] || a[0];
+      if (!inRange(a[0]) || !inRange(end)) return [frameError];
+      if (Number(end) < Number(a[0])) return ["frame đến < frame từ"];
+      if (!frames.some(frame => frame >= Number(a[0]) && frame <= Number(end))) {
+        return ["track không có dòng nào trong khoảng này"];
+      }
+      break;
+    }
+    case "set_size":
+      if (!a.slice(0, 3).every(value => fixNumber(value) && Number(value) > 0 && Number(value) <= 25)) {
+        return ["l, w, h phải lớn hơn 0 và không quá 25 m"];
+      }
+      break;
+    case "set_yaw": {
+      const errors = [];
+      if (!inRange(a[0])) errors.push(frameError);
+      else if (!frames.includes(Number(a[0]))) errors.push(`track không có hộp ở frame ${a[0]} sau các dòng trước`);
+      if (!fixNumber(a[1]) || Math.abs(Number(a[1])) > 2 * Math.PI) errors.push("yaw phải trong khoảng ±2π radian");
+      return errors;
+    }
+    case "set_class":
+      if (!fixInteger(a[0]) || Number(a[0]) < 1 || Number(a[0]) > 5) return ["class phải trong 1..5"];
+      break;
+    case "merge": {
+      if (!fixInteger(a[0])) return ["a1 phải là ID nguyên của track gộp vào"];
+      const otherId = Number(a[0]), other = tracks.get(otherId);
+      if (otherId === track) return ["hai track trùng nhau"];
+      if (!other) return [`không có track nhãn ${a[0]} để gộp`];
+      if (other.some(frame => frames.includes(frame))) return ["hai track có chung frame, không gộp được"];
+      break;
+    }
+    case "split":
+      if (!inRange(a[0])) return [frameError];
+      if (!frames.some(frame => frame < Number(a[0])) || !frames.some(frame => frame >= Number(a[0]))) {
+        return ["điểm tách phải nằm giữa track"];
+      }
+      break;
+  }
+  return [];
+}
+
+function checkFixRows(rows) {
+  const bySequence = new Map();
+  return rows.map((fix, i) => {
+    if (i >= MAX_FIX) return {errors: ["vượt 30 dòng, không chấm"]};
+    const seq = fix.seq;
+    if (!Object.hasOwn(D.seqs, seq)) return {errors: ["chọn sequence"]};
+    if (!bySequence.has(seq)) bySequence.set(seq, new Map(idx(seq).labTr));
+    const tracks = bySequence.get(seq);
+    const errors = fixErrors(fix, tracks);
+    if (errors.length) return {errors};
+
+    // Only track membership changes can affect whether a later row can be applied.
+    const track = Number(fix.track), frames = tracks.get(track), start = Number(fix.a1);
+    if (fix.op === "delete_label") {
+      const end = String(fix.a2 ?? "").trim() === "" ? start : Number(fix.a2);
+      const remaining = frames.filter(frame => frame < start || frame > end);
+      if (remaining.length) tracks.set(track, remaining);
+      else tracks.delete(track);
+    } else if (fix.op === "merge") {
+      tracks.set(track, frames.concat(tracks.get(start)));
+      tracks.delete(start);
+    } else if (fix.op === "split") {
+      const newId = SPLIT_ID_BASE + i + 1;
+      const moved = frames.filter(frame => frame >= start);
+      tracks.set(track, frames.filter(frame => frame < start));
+      tracks.set(newId, (tracks.get(newId) || []).concat(moved));
+      return {errors, newId};
+    }
+    return {errors};
+  });
+}
+
+function renderFixes() {
+  const T = $("#fixTable"), F = ST.fixes;
+  const checks = checkFixRows(F);
+  let h = `<tr><th>#</th><th class="l">op</th><th class="l">seq</th><th class="l">track</th><th class="l">a1</th><th class="l">a2</th><th class="l">a3</th><th class="l">a4</th><th class="l">Căn cứ (ghi chú, không xuất)</th><th class="l">Kiểm</th><th></th></tr>`;
+  F.forEach((fx, i) => {
+    const {errors, newId} = checks[i];
+    const lab = OP_ARGS[fx.op] || ["", "", "", ""];
+    h += `<tr data-i="${i}"><td>${i + 1}</td>
+    <td><select data-k="op" style="width:120px">${OPS.map(o => `<option ${o === fx.op ? "selected" : ""}>${o}</option>`).join("")}</select></td>
+    <td><select data-k="seq" style="width:120px">${SEQS.map(s => `<option ${s === fx.seq ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+    <td><input data-k="track" value="${esc(fx.track)}"></td>
+    ${[1, 2, 3, 4].map(j => `<td><input data-k="a${j}" value="${esc(fx["a" + j])}" placeholder="${lab[j - 1]}" ${lab[j - 1] ? "" : "disabled"}></td>`).join("")}
+    <td><input data-k="note" value="${esc(fx.note || "")}" style="width:200px" placeholder="vd: 3 điểm trong hộp ở f12"></td>
+    <td class="msg ${errors.length ? "bad" : "ok"}">${errors.length ? errors.map(esc).join("<br>") : "hợp lệ"}${newId === undefined ? "" : `<br><span class="mute">ID mới ${newId}</span>`}</td>
+    <td><button data-del="${i}">✕</button></td></tr>`;
+  });
+  T.innerHTML = h;
+  const nBad = checks.filter(result => result.errors.length).length;
+  $("#fixInfo").innerHTML = `${F.length}/${MAX_FIX} dòng` + (nBad ? ` · <span class="bad">${nBad} dòng chưa hợp lệ</span>` : "") + (F.length > MAX_FIX ? ' · <span class="bad">vượt 30 dòng</span>' : "");
+  $("#fixAdd").disabled = F.length >= MAX_FIX;
+  $$("[data-k]", T).forEach(el => {
+    el.onchange = () => {
+      const i = +el.closest("tr").dataset.i, k = el.dataset.k;
+      ST.fixes[i][k] = el.value;
+      if (k === "op") for (let j = 1; j <= 4; j++) if (!(OP_ARGS[el.value] || [])[j - 1]) ST.fixes[i]["a" + j] = "";
+      save(); renderFixes();
+    };
+  });
+  $$("[data-del]", T).forEach(b => b.onclick = () => { ST.fixes.splice(+b.dataset.del, 1); save(); renderFixes(); });
+}
+function newFix(p) { return Object.assign({op: "delete_label", seq: "sequence_01", track: "", a1: "", a2: "", a3: "", a4: "", note: ""}, p); }
+function addFixFromEp(e) {
+  if (ST.fixes.length >= MAX_FIX) { alert("Đã đủ 30 dòng."); return; }
+  // chỉ điền seq và track nhãn; tham số do nhóm tự đo, không lấy từ dự đoán
+  const track = e.side === "L" ? String(e.track) : (e.other_ids && e.other_ids.length === 1 ? String(e.other_ids[0]) : "");
+  ST.fixes.push(newFix({op: e.type === "cls" ? "set_class" : e.type === "size" ? "set_size" : e.type === "yaw" ? "set_yaw" : e.type === "id" ? "merge" : "delete_label",
+    seq: e.seq, track, note: `từ ${e.ep}`}));
+  save(); renderFixes(); showTab("fixes");
+}
+$("#fixAdd").onclick = () => { if (ST.fixes.length < MAX_FIX) { ST.fixes.push(newFix({seq: CUR ? CUR.seq : "sequence_01"})); save(); renderFixes(); } };
+$("#fixExport").onclick = () => {
+  const F = ST.fixes;
+  const invalidRows = checkFixRows(F).flatMap(({errors}, i) => errors.length ? [i + 1] : []);
+  if (F.length > MAX_FIX) { alert("Quá 30 dòng: xóa bớt trước khi xuất."); return; }
+  if (invalidRows.length && !confirm(`Dòng ${invalidRows.join(", ")} chưa hợp lệ sau khi kiểm theo thứ tự. Dòng sai sẽ không được chấm. Vẫn xuất?`)) return;
+  const csvCell = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const lines = ["op,seq,track,a1,a2,a3,a4"].concat(F.map(fx => [fx.op, fx.seq, fx.track, fx.a1, fx.a2, fx.a3, fx.a4].map(v => csvCell(String(v ?? "").trim())).join(",")));
+  download("fixes.csv", lines.join("\n") + "\n", "text/csv");
+};
+function parseFixCsv(text) {
+  const source = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const rows = [];
+  let row = [], value = "", inQuotes = false, afterQuote = false;
+
+  function finishField(endOfRow) {
+    row.push(value.trim());
+    value = "";
+    afterQuote = false;
+    if (endOfRow) {
+      if (row.some(field => field !== "")) rows.push(row);
+      row = [];
+    }
+  }
+
+  for (let i = 0; i < source.length; i++) {
+    const character = source[i];
+    if (inQuotes) {
+      if (character !== '"') {
+        value += character;
+      } else if (source[i + 1] === '"') {
+        value += '"';
+        i++;
+      } else {
+        inQuotes = false;
+        afterQuote = true;
+      }
+      continue;
+    }
+
+    if (character === "," || character === "\n") {
+      finishField(character === "\n");
+    } else if (character === '"') {
+      if (afterQuote || value.trim()) throw new Error("dấu ngoặc kép ở sai vị trí");
+      value = "";
+      inQuotes = true;
+    } else if (!afterQuote) {
+      value += character;
+    } else if (character !== " " && character !== "\t") {
+      throw new Error("cần dấu phẩy hoặc xuống dòng sau trường có ngoặc kép");
+    }
+  }
+  if (inQuotes) throw new Error("chưa đóng dấu ngoặc kép");
+  finishField(true);
+  return rows;
+}
+
+$("#fixImport").onchange = ev => {
+  const file = ev.target.files[0]; if (!file) return;
+  file.text().then(txt => {
+    const csv = parseFixCsv(txt);
+    const headers = csv.shift() || [];
+    if (!["op", "seq", "track", "a1"].every(key => headers.includes(key))) {
+      throw new Error("thiếu tiêu đề op,seq,track,a1");
+    }
+    if (new Set(headers).size !== headers.length) throw new Error("tiêu đề CSV có cột trùng");
+    const rows = csv.map((fields, i) => {
+      if (fields.length > headers.length) throw new Error(`dòng dữ liệu ${i + 1} có cột thừa`);
+      const {op, seq, track, a1, a2, a3, a4} = Object.fromEntries(
+        headers.map((key, col) => [key, fields[col] ?? ""])
+      );
+      const sequence = fixInteger(seq) ? `sequence_${String(Number(seq)).padStart(2, "0")}` : seq;
+      return newFix({op, seq: sequence, track, a1, a2: a2 ?? "", a3: a3 ?? "", a4: a4 ?? ""});
+    });
+    if (ST.fixes.length && !confirm(`Thay ${ST.fixes.length} dòng hiện có bằng ${rows.length} dòng từ tệp?`)) return;
+    ST.fixes = rows;
+    save(); renderFixes();
+  }).catch(err => alert("Không đọc được fixes.csv: " + err.message));
+  ev.target.value = "";
+};
+
+// ------------------------------------------------------------ khởi động
+$("#heatSeq").innerHTML = SEQS.map(s => `<option>${s}</option>`).join("");
+$("#heatTypes").innerHTML = TYPES.map(t => `<label style="margin-right:8px"><input type="checkbox" id="ht-${t}" checked> <span class="chip" style="background:${TCOL[t]}">${t}</span></label>`).join("");
+$("#heatLegend").innerHTML = TYPES.map(t => `<span><i style="background:${TCOL[t]}"></i>${t}: ${TNAME[t]}</span>`).join("") + '<span><i style="background:#fff;border:2px dashed #d92d20"></i>khoảng đứt</span>';
+$("#heatSeq").onchange = drawHeat; $("#heatOnlySample").onchange = drawHeat;
+TYPES.forEach(t => $("#ht-" + t).onchange = drawHeat);
+const heatCv = $("#heat");
+heatCv.onmousemove = ev => { const e = heatHit(ev); heatCv.style.cursor = e ? "pointer" : "default"; if (e) $("#heatInfo").textContent = epLabel(e); };
+heatCv.onclick = ev => { const e = heatHit(ev); if (e) openEp(e.ep); };
+$("#btnCode").onclick = () => { const c = $("#code").value; if (!/^[A-Za-z0-9_-]{2,24}$/.test(c.trim())) { alert("Mã nhóm cần 2–24 chữ không dấu, số, dấu - hoặc _."); return; } setCode(c); showTab("sample"); };
+$("#code").onkeydown = ev => { if (ev.key === "Enter") $("#btnCode").click(); };
+renderReport();
+setCode(localStorage.getItem("d28:last") || "");
+window.D28_APP = {fnv1a, sampleEps, fixErrors, checkFixRows};   // để kiểm thử trong console
+</script>
+</body>
+</html>

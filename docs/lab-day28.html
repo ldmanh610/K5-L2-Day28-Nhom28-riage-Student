@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Ngày 28 · Đánh giá mô hình độc lập và phân loại lỗi theo track</title>
+<style>
+  :root {
+    --vin-blue: #2e548a; --vin-blue-dark: #1a3355; --vin-red: #c83538; --light-blue: #dce6f5;
+    --ok: #2f8f5b; --amber: #d98a1c; --line: #d5deec; --soft: #f4f7fc; --fg: #2d2d2d; --muted: #667085;
+    --surface: #fff;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font: 16px/1.65 var(--font); color: var(--fg); background: var(--soft); }
+  header.top { background: var(--vin-blue); color: #fff; padding: 34px 16px 28px; border-bottom: 6px solid var(--vin-red); }
+  header.top > div, main, nav.toc > div { max-width: 1040px; margin: 0 auto; }
+  header.top .eyebrow { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+  header.top h1 { margin: 6px 0 8px; font-size: clamp(25px, 4vw, 36px); font-weight: 800; line-height: 1.2; }
+  header.top p { margin: 0; opacity: .92; max-width: 74ch; }
+  nav.toc { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px; position: sticky; top: 0; z-index: 5; }
+  nav.toc > div { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+  nav.toc a { color: var(--vin-blue); text-decoration: none; white-space: nowrap; }
+  nav.toc a:hover { text-decoration: underline; }
+  main { padding: 8px 16px 64px; }
+  section.part { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 26px; margin-top: 22px; scroll-margin-top: 60px; }
+  section.part > h2 { margin: 0 0 14px; font-size: 22px; color: var(--vin-blue-dark); display: flex; gap: 12px; align-items: baseline; }
+  section.part > h2 .n { font: 700 14px var(--mono); color: #fff; background: var(--vin-blue); border-radius: 6px; padding: 2px 8px; }
+  h3 { font-size: 17px; color: var(--vin-blue-dark); margin: 18px 0 8px; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code { font: 13.5px var(--mono); background: #eef2f9; padding: 1px 6px; border-radius: 4px; }
+  pre { font: 13px/1.5 var(--mono); background: #101a2b; color: #e6edf7; padding: 14px 16px; border-radius: 8px; overflow-x: auto; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--light-blue); color: var(--vin-blue-dark); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .box { border-left: 5px solid var(--vin-blue); background: var(--soft); padding: 10px 16px; margin: 12px 0; border-radius: 0 8px 8px 0; }
+  .box.warn { border-color: var(--vin-red); background: #fdf0f0; }
+  .box.ok { border-color: var(--ok); background: #eef8f2; }
+  .box b.t { display: block; margin-bottom: 2px; color: var(--vin-blue-dark); }
+  .box.warn b.t { color: var(--vin-red); }
+  section.part.spec { border: 2px solid var(--vin-red); }
+  section.part.spec > h2 .n { background: var(--vin-red); }
+  .coach-only { display: inline-block; margin-top: 14px; background: var(--vin-red); color: #fff; font-weight: 700; font-size: 13px; padding: 3px 12px; border-radius: 999px; }
+  .bar { display: flex; height: 38px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); margin: 10px 0 4px; font-size: 12.5px; }
+  .bar span { display: flex; align-items: center; justify-content: center; color: #fff; overflow: hidden; white-space: nowrap; }
+  .c1 { background: #6b7785; } .c2 { background: #2e548a; } .c3 { background: #4a3fa8; } .c4 { background: #d98a1c; } .c5 { background: #2f8f5b; } .c6 { background: #c83538; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 16px 40px; }
+  @media print { nav.toc { display: none; } section.part { break-inside: avoid; } }
+  figure { margin: 16px 0; text-align: center; } figure img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; } figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<header class="top"><div>
+  <div class="eyebrow">AI20K · K5 · L2–L3 · Data annotation, QC &amp; model support</div>
+  <h1>Lab Ngày 28: Đánh giá mô hình độc lập và phân loại lỗi theo track</h1>
+  <p>Đội mô hình công bố bản phát hành v2 kém hơn v1 và quy nguyên nhân cho nhãn dữ liệu. Nhóm đóng vai đội đánh giá độc lập: tái lập số liệu, tách phần suy giảm do nhãn, mô hình, cảm biến và quy trình, sửa nhãn có bằng chứng, rồi quyết định Release / Hold / Rework.</p>
+</div></header>
+
+<nav class="toc"><div>
+  <a href="#tong-quan">1 Tổng quan</a><a href="#du-lieu">2 Dữ liệu &amp; công cụ</a><a href="#lich">3 Lịch 180′</a><a href="#vai">4 Vai trò</a>
+  <a href="#nhiem-vu">5 Nhiệm vụ</a><a href="#chu-ky">6 Hình dạng episode</a><a href="#san-pham">7 Sản phẩm nộp</a><a href="#cham">8 Chấm điểm</a>
+  <a href="#quy-tac">9 Quy tắc</a><a href="#trinh-bay">10 Trình bày</a><a href="#exit">11 Exit ticket</a>
+</div></nav>
+
+<main>
+
+<section class="part" id="tong-quan"><h2><span class="n">1</span>Tổng quan</h2>
+  <p><b>Tình huống.</b> Đội mô hình phát hành bản v2 của bộ phát hiện và theo dõi vật thể 3D. Báo cáo của họ, trên năm sequence thực hành, như sau:</p>
+  <table>
+    <tr><th>Chỉ số (đội mô hình công bố)</th><th class="num">v1</th><th class="num">v2</th><th class="num">Thay đổi</th></tr>
+    <tr><td>Recall</td><td class="num">83,4%</td><td class="num">79,8%</td><td class="num">giảm 3,6 điểm</td></tr>
+    <tr><td>Precision</td><td class="num">96,8%</td><td class="num">95,9%</td><td class="num">giảm 1,0 điểm</td></tr>
+    <tr><td>ID switch</td><td class="num">49</td><td class="num">94</td><td class="num">tăng 45</td></tr>
+    <tr><td>Fragmentation</td><td class="num">207</td><td class="num">225</td><td class="num">tăng 18</td></tr>
+  </table>
+  <p>Giao thức của họ: khớp trong BEV với IoU ≥ 0,3, khớp tham lam (greedy) theo IoU, không xét class (class-agnostic), gộp cả năm sequence. Đội mô hình kết luận: <em>nguyên nhân là nhãn dữ liệu</em>. Nhóm là đội đánh giá độc lập: kiểm tra kết luận đó bằng số liệu tự đo.</p>
+  <h3>Đầu ra học tập</h3>
+  <ol>
+    <li>Tái lập chỉ số của một đội khác từ dữ liệu thô; giải thích mọi chênh lệch giữa số của nhóm và số công bố.</li>
+    <li>Cắt chỉ số theo lát (khoảng cách, class, số điểm LiDAR, vị trí trong sequence) và đọc đúng tử số, mẫu số.</li>
+    <li>Làm việc theo <b>episode lỗi</b> thay cho từng frame lỗi: một episode là (track × loại lỗi × khoảng frame).</li>
+    <li>Gán nguyên nhân gốc <code>LBL</code> (nhãn) / <code>MDL</code> (mô hình) / <code>SNS</code> (cảm biến) / <code>PRC</code> (quy trình) kèm bằng chứng số liệu.</li>
+    <li>Sửa nhãn có bằng chứng từ LiDAR, không sửa cho khớp dự đoán của mô hình.</li>
+    <li>Quyết định Release / Hold / Rework kèm điều kiện, và bảo vệ quyết định trước đội mô hình.</li>
+  </ol>
+  <figure><img src="images/quy-trinh-triage.svg" alt="Sáu bước của buổi lab, từ thẻ báo cáo đến quyết định, kèm tệp nộp ở mỗi bước" loading="lazy"><figcaption>Hình 1. Quy trình 180 phút và tệp nhóm nộp ở mỗi bước. Sơ đồ minh họa, không chứa dữ liệu thật.</figcaption></figure>
+  <div class="box"><b class="t">Nối với các buổi trước</b> Ngày 26: nhất quán theo track (ID, kích thước, hướng). Ngày 27: kiểm định Camera–LiDAR, ngân sách theo track, <code>fusion_viewer.html</code>. Hôm nay hai khả năng đó được dùng để đọc lỗi của mô hình, nên cần phân biệt lỗi của nhãn với lỗi của mô hình.</div>
+  <div class="box warn"><b class="t">Điều cần nhớ ngay từ đầu</b>
+    Nhóm <b>không</b> được cung cấp nhãn chuẩn và không được biết số lượng hay vị trí lỗi trong nhãn. Mọi kết luận phải dựa trên số liệu tự đo từ dữ liệu được giao. Coach chấm bài nộp và chỉ trả điểm tổng hợp.</div>
+</section>
+
+<section class="part" id="du-lieu"><h2><span class="n">2</span>Dữ liệu &amp; công cụ</h2>
+  <h3>2.1 Gói dữ liệu</h3>
+  <p>Coach phát tệp nén <code>student_pack</code> (không nằm trong kho git; giải nén vào thư mục làm việc của nhóm).</p>
+<pre><code>student_pack/
+  model_report.json         số liệu do đội mô hình công bố (v1, v2, giao thức)
+  sequence_0N/              N = 1..5
+    labels.csv              frame,timestamp,track_id,x,y,z,l,w,h,yaw,cls
+    predictions.csv         v2: frame,timestamp,pred_id,x,y,z,l,w,h,yaw,cls,score
+    predictions_v1.csv      v1: cùng cột với predictions.csv
+    support.csv             src,frame,id,n_points,dist   (số điểm LiDAR trong hộp, khoảng cách)
+    ego.json                chuyển động xe giữa các frame; null = khoảng đứt dữ liệu
+    bev_points.json         điểm LiDAR chiếu BEV cho trình xem
+    bev_points.js           cùng dữ liệu, dạng để error_triage.html mở thẳng từ ổ đĩa
+  triage_data.js            dữ liệu đã tính sẵn cho error_triage.html (episode, báo cáo)</code></pre>
+  <p>Giải nén để thư mục <code>student_pack/</code> nằm ngay trong thư mục gốc của kho học viên, cạnh <code>error_triage.html</code> và <code>evalkit/</code>. Thư mục này đã nằm trong <code>.gitignore</code>.</p>
+  <ul>
+    <li>5 sequence × 60 frame, dữ liệu VF, hệ LiDAR: xe thu tiến theo −y, x sang trái, z lên. Nhịp lấy mẫu khoảng 1 giây/frame.</li>
+    <li>Sequence 02–05 có <b>khoảng đứt</b> dữ liệu (<code>ego.json</code>: giá trị <code>null</code>).</li>
+    <li>Lớp <code>cls</code> là số nguyên 1–5 theo hướng dẫn cuboid Ngày 24.</li>
+    <li><code>support.csv</code> có cột <code>src</code> phân biệt nguồn của dòng (nhãn hay dự đoán); đọc tiêu đề tệp để biết giá trị.</li>
+    <li>Dùng số điểm LiDAR trong hộp từ <code>support.csv</code>, khoảng cách và trình xem BEV trong <code>error_triage.html</code>.</li>
+  </ul>
+  <h3>2.2 Công cụ</h3>
+  <table>
+    <tr><th>Công cụ</th><th>Dùng để</th><th>Giới hạn</th></tr>
+    <tr><td><code>evalkit/</code> (chỉ cần numpy)</td><td>Tính chỉ số, dựng episode, lấy mẫu 40 episode:<br>
+      <code>python -m evalkit --metrics sequence_01 [--v1] [--iou 0.3]</code><br>
+      <code>python -m evalkit --episodes sequence_01</code><br>
+      <code>python -m evalkit --sample MA_NHOM</code> (ghi <code>ket-qua/sample40.json</code>)<br>
+      API: <code>evalkit/core.py</code> (<code>load_seq</code>, <code>iou_bev</code>, <code>match_all</code>, <code>summarize</code>) và <code>evalkit/episodes.py</code> (<code>build_episodes</code>)</td><td>Không giới hạn</td></tr>
+    <tr><td><code>error_triage.html</code> (một tệp, mở bằng trình duyệt)</td><td>Thẻ báo cáo của đội mô hình; bản đồ nhiệt episode (track × frame) theo sequence; mẫu 40 episode theo mã nhóm; bằng chứng từng episode; trình xem BEV có điểm, nhãn, dự đoán và đồ thị số điểm trong hộp theo frame; gán nguyên nhân gốc; xuất <code>triage.json</code>; bảng sửa nhãn xuất <code>fixes.csv</code></td><td>Mẫu 40 episode cố định theo mã nhóm; tối đa 30 thao tác sửa nhãn</td></tr>
+  </table>
+  <h3>2.3 Episode lỗi</h3>
+  <p>Đơn vị phân tích là <b>episode lỗi</b> = (track × loại lỗi × khoảng frame). Các sự kiện cùng loại, cùng track, cách nhau không quá 2 frame được gộp thành một episode.</p>
+  <table>
+    <tr><th>Loại</th><th>Định nghĩa</th></tr>
+    <tr><td><code>miss</code></td><td>Track nhãn không được khớp với dự đoán nào</td></tr>
+    <tr><td><code>fp</code></td><td>Track dự đoán không được khớp với nhãn nào</td></tr>
+    <tr><td><code>id</code></td><td>Pred ID đổi trên cùng một track nhãn, hoặc ID nhãn đổi trên cùng một track dự đoán</td></tr>
+    <tr><td><code>cls</code></td><td>Class của dự đoán khác class của nhãn đã khớp</td></tr>
+    <tr><td><code>yaw</code></td><td>Hướng của dự đoán và của nhãn lệch hơn 90°</td></tr>
+    <tr><td><code>size</code></td><td>Tỉ lệ kích thước dự đoán/nhãn lớn hơn 1,3 (hoặc nhỏ hơn 1/1,3)</td></tr>
+  </table>
+  <figure><img src="images/sau-loai-episode.svg" alt="Sáu loại episode lỗi miss, fp, id, cls, yaw, size và quy tắc gộp frame thành episode" loading="lazy"><figcaption>Hình 2. Sáu loại episode và quy tắc gộp (khoảng trống ≤ 2 frame thì nối). Sơ đồ tổng hợp, không phải ảnh dữ liệu thật.</figcaption></figure>
+  <div class="box"><b class="t">Nguyên tắc</b> Chạy script thì không giới hạn; mẫu 40 episode thì có hạn. Hãy đo toàn bộ bằng <code>evalkit</code> để chọn lát đáng chú ý, rồi dùng thời gian xem từng episode cho phần mẫu được giao.</div>
+</section>
+
+<section class="part" id="lich"><h2><span class="n">3</span>Lịch Lab 180 phút</h2>
+  <p>Buổi 4 giờ gồm 1 giờ lý thuyết và 3 giờ lab (180 phút). Dùng <b>135 phút</b> đầu để làm bài, 40 phút để trình bày và chất vấn, rồi 5 phút để làm exit ticket.</p>
+  <div class="bar">
+    <span class="c1" style="flex:10">10</span><span class="c2" style="flex:20">20</span><span class="c3" style="flex:15">15</span><span class="c4" style="flex:45">45</span><span class="c5" style="flex:20">20</span><span class="c1" style="flex:25">25</span><span class="c6" style="flex:40">Trình bày 40</span><span class="c1" style="flex:5" title="Exit ticket · 5 phút">5</span>
+  </div>
+  <table>
+    <tr><th style="width:90px">Phút</th><th>Nội dung</th><th>Sản phẩm</th></tr>
+    <tr><td>0–10</td><td>Chia vai; mở <code>error_triage.html</code>; chạy <code>evalkit</code> để chắc chắn dữ liệu đọc được</td><td><code>TEAM.md</code></td></tr>
+    <tr><td>10–30</td><td><b>Tái lập số liệu</b> của đội mô hình theo từng sequence, cho cả v1 và v2; ghi số của đội mô hình, số của nhóm và giải thích mọi chênh lệch</td><td><code>metrics_repro.md</code></td></tr>
+    <tr><td>30–45</td><td><b>Cắt lát</b>: dải khoảng cách, class, số điểm LiDAR, vị trí trong sequence và gần khoảng đứt dữ liệu; mọi tỉ lệ có tử số và mẫu số</td><td><code>slices.md</code></td></tr>
+    <tr><td>45–90</td><td><b>Phân loại</b> mẫu 40 episode: gán nguyên nhân gốc kèm bằng chứng có số</td><td><code>triage.json</code> (và <code>sample40.json</code>)</td></tr>
+    <tr><td>90–110</td><td><b>Sửa nhãn</b> có bằng chứng, tối đa 30 thao tác; nộp một lần</td><td><code>fixes.csv</code></td></tr>
+    <tr><td>110–135</td><td><b>Báo cáo một trang</b> gửi đội mô hình, chỉ số có trọng số mức độ nghiêm trọng, quyết định Release / Hold / Rework</td><td><code>report/team/group_report.md</code>, <code>decision.md</code>, <code>present.pdf</code></td></tr>
+    <tr><td>135–175</td><td>Trình bày và chất vấn chéo (mục 10)</td><td>Trình bày bằng <code>present.pdf</code></td></tr>
+    <tr><td>175–180</td><td>Từng thành viên làm và gửi exit ticket (mục 11)</td><td>3 câu trả lời cá nhân</td></tr>
+  </table>
+</section>
+
+<section class="part" id="vai"><h2><span class="n">4</span>Vai trò trong nhóm (4–5 người)</h2>
+  <table>
+    <tr><th>Vai</th><th>Phụ trách</th></tr>
+    <tr><td>Trưởng đánh giá</td><td>Chốt giao thức đo (IoU, cách khớp, cách tính từng chỉ số); giữ <code>metrics_repro.md</code> và <code>slices.md</code></td></tr>
+    <tr><td>Trưởng phân loại</td><td>Giữ <code>triage.json</code>; bảo đảm mọi nguyên nhân gốc có bằng chứng chứa ít nhất một con số</td></tr>
+    <tr><td>Trưởng sửa nhãn</td><td>Giữ <code>fixes.csv</code>; mỗi thao tác sửa có bằng chứng LiDAR ghi kèm</td></tr>
+    <tr><td>Trưởng báo cáo</td><td>Viết <code>report/team/group_report.md</code>, <code>decision.md</code>; chịu trách nhiệm cuối cùng về quyết định</td></tr>
+    <tr><td>Điều phối</td><td>Giữ thời gian từng bước, tên tệp nộp, thứ tự trình bày (nhóm 4 người kiêm vai này với trưởng sửa nhãn)</td></tr>
+  </table>
+  <p>Trưởng đánh giá dẫn cả T2 và T3. Nhóm 5 người có Điều phối riêng. Nhóm 4 người giao Trưởng sửa nhãn kiêm Điều phối.</p>
+</section>
+
+<section class="part" id="nhiem-vu"><h2><span class="n">5</span>Nhiệm vụ chi tiết</h2>
+
+  <h3>T1 · Khởi động (0–10′)</h3>
+  <ul>
+    <li>Mở <code>error_triage.html</code>; xem thẻ báo cáo của đội mô hình và bản đồ nhiệt episode của một sequence.</li>
+    <li>Chạy <code>python -m evalkit --metrics sequence_01</code> để chắc chắn đường dẫn dữ liệu đúng.</li>
+    <li>Ghi vai và mã nhóm vào <code>TEAM.md</code>.</li>
+  </ul>
+
+  <h3>T2 · Tái lập số liệu (10–30′)</h3>
+  <ul>
+    <li>Với từng sequence và cho cả v1 lẫn v2, chạy <code>python -m evalkit --metrics all --v1</code> và <code>python -m evalkit --metrics all</code>; gộp năm sequence theo đúng giao thức đã công bố (BEV IoU ≥ 0,3, khớp tham lam theo IoU, không xét class).</li>
+    <li>Ghi vào <code>metrics_repro.md</code> bảng: chỉ số, số của đội mô hình, số của nhóm, chênh lệch. Ghi tử số và mẫu số cho recall và precision. IDSW và Frag là số đếm. IDSW đếm lần đổi ID dự đoán giữa hai lần khớp của cùng track nhãn. Frag cộng số đoạn khớp liên tiếp trừ một trên mỗi track có ít nhất một lần khớp.</li>
+    <li>Nếu có chênh lệch, <b>giải thích nguyên nhân</b> (cách gộp, cách đếm, ngưỡng, thứ tự khớp) và thử lại bằng cách thay đổi đúng một yếu tố. Chênh lệch không giải thích được cũng phải được ghi rõ.</li>
+    <li>Thử <code>--iou</code> khác 0,3 để xem kết luận có nhạy với ngưỡng hay không.</li>
+  </ul>
+
+  <h3>T3 · Cắt lát (30–45′)</h3>
+  <ul>
+    <li>Cắt recall của v1 và v2 theo: dải khoảng cách; class (1–5); số điểm LiDAR trong hộp nhãn; vị trí trong sequence (đầu, giữa, cuối; gần khoảng đứt dữ liệu).</li>
+    <li>Mỗi lát ghi vào <code>slices.md</code> với <b>tử số và mẫu số</b>, cho cả v1 và v2. Chỉ ra lát nào làm thay đổi bức tranh chung và lát nào không.</li>
+    <li>Phân tích theo thời gian: lỗi tập trung ở đoạn nào của sequence? Có đoạn nào nhiều track cùng lỗi trong cùng các frame không?</li>
+  </ul>
+  <p>Ví dụ tính recall của hộp nhãn cách xe dưới 10 m trong <code>sequence_01</code>. Chạy Python từ gốc repo. Dùng cùng tập hộp nhãn cho hai phiên bản.</p>
+<pre><code>import numpy as np
+from evalkit import load_seq, match_all
+
+for v1 in (True, False):
+    seq = load_seq("sequence_01", v1=v1)
+    boxes = seq["labels"]["box"]
+    near = np.hypot(boxes[:, 0], boxes[:, 1]) &lt; 10
+    matched = match_all(seq)["lab_match"] &gt;= 0
+    numerator = int((near &amp; matched).sum())
+    denominator = int(near.sum())
+    version = "v1" if v1 else "v2"
+    print(version, f"{numerator}/{denominator}" if denominator else "không có hộp trong lát")</code></pre>
+  <p>Để cắt theo số điểm, dùng dòng <code>src=label</code> và cột <code>n_points</code> trong <code>support.csv</code>. Ghép theo frame và ID nhãn.</p>
+
+  <h3>T4 · Phân loại mẫu 40 episode (45–90′)</h3>
+  <ul>
+    <li>Chạy <code>python -m evalkit --sample MA_NHOM</code> hoặc dùng cùng chức năng trong <code>error_triage.html</code>; hai cách cho cùng một mẫu. Mẫu ưu tiên tối đa 24 episode loại <code>id</code>, <code>cls</code>, <code>yaw</code>, <code>size</code>, sau đó ưu tiên các episode <code>miss</code>/<code>fp</code> dài từ 3 frame. Công cụ lấy thêm từ phần còn lại nếu cần đủ 40.</li>
+    <li>Với mỗi episode, xem bằng chứng trong công cụ: số điểm LiDAR trung vị và nhỏ nhất, khoảng cách, tốc độ của track nhãn, có gần khoảng đứt dữ liệu không, class, điểm tin cậy (score), số episode khác trong cùng các frame; xem trình xem BEV và đồ thị số điểm trong hộp.</li>
+    <li>Gán <code>root_cause</code> ∈ {<code>LBL</code>, <code>MDL</code>, <code>SNS</code>, <code>PRC</code>}. <b>Bằng chứng là bắt buộc</b> và phải chứa ít nhất một con số. Nút “Chèn số liệu” (Insert numbers) điền sẵn các số đo của episode vào ô bằng chứng; hãy sửa lại thành câu có lập luận.</li>
+    <li>Khi chưa đủ chứng cứ, chọn mã tạm và ghi con số đã đo, giả thuyết còn lại cùng phép đo để phân biệt. Bộ chấm tự động so mã đã chọn với mã tham chiếu. Coach đọc riêng phần lập luận.</li>
+    <li>Chia mẫu cho các thành viên. Trưởng phân loại nhập từng tệp <code>triage.json</code> vào bản của nhóm. Công cụ giữ mục đã nhập và liệt kê xung đột để nhóm xử lý. Kiểm đủ 40 mục có mã và bằng chứng có số, xuất <code>triage.json</code> cùng <code>sample40.json</code>, rồi gửi qua kênh nội bộ đã công bố.</li>
+  </ul>
+  <figure><img src="images/cvat/giao-dien-error-triage-that.png" alt="Giao diện thẻ 3 của error_triage.html với 8 chú thích đánh số" loading="lazy"><figcaption>Hình 3. Thẻ 3 của <code>error_triage.html</code> cho phép chọn episode, xem BEV và đồ thị số điểm, gán nguyên nhân và ghi bằng chứng. Ảnh chụp trên gói minh họa PandaSet có lỗi được cấy có chủ đích.</figcaption></figure>
+  <div class="box"><b class="t">Tránh một lỗi phổ biến</b> Không gán cả nhóm episode cùng loại cho cùng một nguyên nhân chỉ vì chúng cùng loại. Bảng ở mục 6 là gợi ý về hình dạng episode, <b>không phải đáp án</b>; số liệu của từng episode quyết định.</div>
+
+  <h3>T5 · Sửa nhãn có bằng chứng (90–110′)</h3>
+  <ul>
+    <li>Từ kết quả phân loại, chọn các lỗi nhãn mà bằng chứng LiDAR cho thấy rõ. Dùng bảng sửa nhãn trong <code>error_triage.html</code>; tối đa <b>30 thao tác</b>; xuất <code>fixes.csv</code>.</li>
+    <li>Các thao tác có sẵn:</li>
+  </ul>
+  <table>
+    <tr><th>Thao tác</th><th>Tham số</th><th>Ghi vào <code>fixes.csv</code></th></tr>
+    <tr><td><code>delete_label</code></td><td>seq, track, f_from, f_to</td><td><code>a1=f_from, a2=f_to</code></td></tr>
+    <tr><td><code>set_size</code></td><td>seq, track, l, w, h</td><td><code>a1=l, a2=w, a3=h</code></td></tr>
+    <tr><td><code>set_yaw</code></td><td>seq, track, frame, yaw_rad</td><td><code>a1=frame, a2=yaw_rad</code></td></tr>
+    <tr><td><code>set_class</code></td><td>seq, track, cls</td><td><code>a1=cls</code></td></tr>
+    <tr><td><code>merge</code></td><td>seq, track_keep, track_merged</td><td><code>track=track_keep, a1=track_merged</code></td></tr>
+    <tr><td><code>split</code></td><td>seq, track, frame</td><td><code>a1=frame</code></td></tr>
+  </table>
+  <ul>
+    <li>Dùng điểm LiDAR để kiểm căn cứ sửa nhãn (mục 9). Mỗi thao tác nên có dòng giải thích trong <code>report/team/group_report.md</code>.</li>
+    <li>Nộp <code>fixes.csv</code> <b>một lần</b> vào phút 110. Coach chấm một lần và chỉ trả về điểm tổng hợp về chất lượng nhãn; không trả vị trí hay danh sách lỗi.</li>
+    <li>Kiểm các dòng trong bảng từ trên xuống trước khi xuất. Dòng hợp lệ được áp vào trạng thái kiểm của các dòng sau. Khi đổi thứ tự, thêm hoặc xóa dòng, kiểm lại ID mới sau thao tác tách và sửa mọi dòng còn báo lỗi.</li>
+    <li>Lỗi nhãn mà các thao tác trên không sửa được thì ghi thành khuyến nghị trong <code>report/team/group_report.md</code>.</li>
+  </ul>
+
+  <h3>T6 · Báo cáo và quyết định (110–135′)</h3>
+  <ul>
+    <li><code>report/team/group_report.md</code> một trang gửi đội mô hình. Mỗi phát hiện gồm: nguyên nhân gốc, bằng chứng (có số), khuyến nghị.</li>
+    <li>Báo chênh lệch recall v1 → v2 theo điểm phần trăm và đếm nguyên nhân trong mẫu v2. Muốn quy một phần chênh lệch cho từng nguyên nhân, so cùng hộp và frame giữa hai bản, giải thích cách xử lý mẫu ưu tiên loại lỗi và nêu giả định. Nếu dữ liệu chỉ đủ mô tả mẫu v2, ghi rõ giới hạn đó.</li>
+    <li>Xếp ưu tiên các việc cần làm.</li>
+    <li><b>Recall có trọng số theo class.</b> Chọn trọng số dương theo class của hộp nhãn, chẳng hạn 2 cho class 4–5 và 1 cho các class còn lại. Dùng cùng trọng số và cách khớp cho v1 và v2. Chia tổng trọng số của hộp nhãn đã khớp cho tổng trọng số của mọi hộp nhãn. Ví dụ, nếu v2 khớp 8/10 hộp trọng số 1 và 3/5 hộp trọng số 2, recall có trọng số là (8 × 1 + 3 × 2) / (10 × 1 + 5 × 2) = 14/20 = 70%. Hãy so kết quả với recall thường. Báo IDSW riêng theo số lần đổi ID.</li>
+    <li><code>decision.md</code>: Release / Hold / Rework, mỗi quyết định có điều kiện và lý do bằng số liệu. Hold là lựa chọn bảo thủ hợp lệ khi chưa đủ chứng cứ.</li>
+  </ul>
+
+  <h3>T7 · Trình bày và exit ticket (135–180′)</h3>
+  <p>Trình bày và chất vấn trong phút 135–175 theo mục 10. Dùng 5 phút cuối làm và gửi exit ticket theo mục 11.</p>
+</section>
+
+<section class="part" id="chu-ky"><h2><span class="n">6</span>Hình dạng episode và mã nguyên nhân</h2>
+  <p>Mỗi nguyên nhân để lại hình dạng riêng trong dữ liệu. Bảng sau là gợi ý để đặt giả thuyết, <b>không phải đáp án</b> và không nói gì về số lượng hay vị trí lỗi trong dữ liệu.</p>
+  <table>
+    <tr><th>Mã</th><th>Nguyên nhân gốc</th></tr>
+    <tr><td><code>LBL</code></td><td>Nhãn: thiếu, thừa, sai ID, sai class, sai kích thước, sai hướng</td></tr>
+    <tr><td><code>MDL</code></td><td>Mô hình: bỏ sót theo class, nhấp nháy, nhầm class, lật hướng, đổi ID</td></tr>
+    <tr><td><code>SNS</code></td><td>Cảm biến: điểm LiDAR thưa hoặc mất theo vùng</td></tr>
+    <tr><td><code>PRC</code></td><td>Quy trình: ghép dữ liệu, lệch frame, xử lý khoảng đứt</td></tr>
+  </table>
+  <table>
+    <tr><th>Hình dạng episode</th><th>Hướng nghi ngờ</th></tr>
+    <tr><td><code>fp</code> dài và ổn định trên một vật có thật</td><td><code>LBL</code> (nhãn thiếu)</td></tr>
+    <tr><td><code>miss</code> ở nơi số điểm LiDAR mỏng dần, hoặc cả một cung góc mất điểm</td><td><code>SNS</code></td></tr>
+    <tr><td><code>miss</code> theo class, nhấp nháy, ID switch quanh chỗ bị che, nhầm class lặp lại, hướng lật theo class</td><td><code>MDL</code></td></tr>
+    <tr><td>Nhiều episode đồng thời trên nhiều track trong cùng các frame, gần khoảng đứt dữ liệu, hoặc frame nhãn bị lệch</td><td><code>PRC</code></td></tr>
+    <tr><td>Một track có kích thước trôi, hướng lật hoặc class sai suốt cả track</td><td><code>LBL</code></td></tr>
+  </table>
+  <figure><img src="images/cvat/hinh-dang-nguyen-nhan-that.png" alt="Bốn hình dạng trên bản đồ nhiệt episode ứng với PRC, LBL, MDL, SNS" loading="lazy"><figcaption>Hình 4. Dùng hình dạng trên bản đồ nhiệt để đặt giả thuyết. Dùng số liệu của từng episode để chọn mã.</figcaption></figure>
+  <div class="box"><b class="t">Quy tắc bằng chứng</b> Luôn có con số. Khi hai giả thuyết cùng khớp, nêu cả hai và nêu phép đo nào phân biệt được chúng (ví dụ: số điểm trong hộp ở frame lân cận, tốc độ track, số track khác cùng lỗi trong các frame đó). Khi chưa đủ chứng cứ, ghi mã tạm và đề xuất phép đo tiếp theo trong bằng chứng.</div>
+</section>
+
+<section class="part" id="san-pham"><h2><span class="n">7</span>Sản phẩm nộp &amp; khuôn mẫu</h2>
+  <table>
+    <tr><th>File</th><th>Nộp lúc</th><th>Nội dung</th></tr>
+    <tr><td><code>TEAM.md</code></td><td>Phút 10</td><td>Thành viên, vai trò, mã nhóm</td></tr>
+    <tr><td><code>metrics_repro.md</code></td><td>Phút 30</td><td>Số liệu tái lập v1 và v2, so với số công bố</td></tr>
+    <tr><td><code>slices.md</code></td><td>Phút 45</td><td>Các lát có tử số và mẫu số</td></tr>
+    <tr><td><code>triage.json</code> (và <code>sample40.json</code>)</td><td>Phút 90</td><td>Nguyên nhân gốc và bằng chứng cho mẫu 40 episode</td></tr>
+    <tr><td><code>fixes.csv</code></td><td>Phút 110 (nộp một lần)</td><td>Tối đa 30 thao tác sửa nhãn</td></tr>
+    <tr><td><code>report/team/group_report.md</code>, <code>decision.md</code></td><td>Phút 135</td><td>Báo cáo một trang, quyết định Release / Hold / Rework và một báo cáo cá nhân theo <code>SUBMISSION.md</code></td></tr>
+    <tr><td><code>present.pdf</code></td><td>Phút 135</td><td>5 slide (xem mục 10); thêm 1 slide nếu làm phần nâng cao</td></tr>
+    <tr><td><code>cvat_features.md</code> và mã tính năng (nâng cao, tùy chọn)</td><td>Phút 135</td><td>Danh sách tính năng CVAT cần có; tính năng đã làm kèm hướng dẫn chạy (mục 8.1)</td></tr>
+    <tr><td>Exit ticket</td><td>Phút 180</td><td>3 câu (mục 11)</td></tr>
+  </table>
+
+  <h3>7.1 Khuôn <code>metrics_repro.md</code></h3>
+<pre><code># Tái lập số liệu — Nhóm &lt;tên&gt;
+| Chỉ số | Bản | Đội mô hình công bố | Nhóm đo | Chênh lệch | Tử số / mẫu số | Giải thích chênh lệch |
+|---|---|---|---|---|---|---|
+| Recall | v1 | 83,4% | | | | |
+| Recall | v2 | 79,8% | | | | |
+(thêm precision và hai số đếm IDSW, Frag. Thêm bảng v1 và v2 theo từng sequence.)</code></pre>
+
+  <h3>7.2 Khuôn <code>slices.md</code></h3>
+<pre><code># Các lát — Nhóm &lt;tên&gt;
+| Lát | Định nghĩa | Recall v1 (a/b) | Recall v2 (a/b) | Nhận xét |
+|---|---|---|---|---|
+| khoảng cách 0–10 m | | | | |
+| class 5 | | | | |
+| &lt; 8 điểm LiDAR trong hộp | | | | |
+| gần khoảng đứt dữ liệu | | | | |</code></pre>
+
+  <h3>7.3 Khuôn <code>triage.json</code></h3>
+<pre><code>[
+  {"ep": "MÃ_EPISODE_TRONG_MẪU", "root_cause": "LBL|MDL|SNS|PRC",
+   "evidence": "câu có ít nhất một con số, ví dụ: trung vị 3 điểm LiDAR trong hộp ở 7 frame, khoảng cách 41 m"}
+]</code></pre>
+
+  <h3>7.4 Khuôn <code>fixes.csv</code></h3>
+<pre><code>op,seq,track,a1,a2,a3,a4
+set_size,sequence_0N,TID,4.5,1.9,1.6,
+set_yaw,sequence_0N,TID,FRAME,1.57,,</code></pre>
+  <p>Giá trị trong ví dụ chỉ minh họa định dạng. Tối đa 30 dòng. Thao tác không có trong danh sách ở T5 không được chấm.</p>
+
+  <h3>7.5 Khuôn <code>report/team/group_report.md</code></h3>
+<p>Dùng mẫu <code>report/team/group_report.md</code>. Ghi recall gộp và mẫu số của v1/v2, số episode theo nguyên nhân trong mẫu, giới hạn suy luận, căn cứ sửa nhãn và khuyến nghị. Mỗi thành viên sao chép <code>templates/individual_report.md</code> vào <code>report/team/</code> và đặt tên bản sao theo quy định ở <code>SUBMISSION.md</code>.</p>
+
+  <h3>7.6 Khuôn <code>decision.md</code></h3>
+<pre><code># Quyết định — Nhóm &lt;tên&gt;
+| Đối tượng (bản mô hình / sequence) | Quyết định | Lý do (kèm số liệu) | Điều kiện / việc cần làm |
+|---|---|---|---|
+</code></pre>
+</section>
+
+<section class="part" id="cham"><h2><span class="n">8</span>Cách chấm điểm (100 điểm)</h2>
+  <table>
+    <tr><th>Hạng mục</th><th class="num">Điểm</th><th>Tiêu chí chính</th></tr>
+    <tr><td>Tái lập số liệu</td><td class="num">12</td><td>So v1 và v2 với số công bố. Ghi tử số, mẫu số cho các tỷ lệ và cách đếm IDSW, Frag.</td></tr>
+    <tr><td>Cắt lát và phân tích theo thời gian</td><td class="num">15</td><td>Các lát có tử số và mẫu số; chỉ ra lát làm thay đổi kết luận; phân tích theo vị trí trong sequence và khoảng đứt dữ liệu</td></tr>
+    <tr><td>Phân loại nguyên nhân gốc</td><td class="num">30</td><td>Độ chính xác có trọng số theo episode so với nguyên nhân đúng (coach tính) và chất lượng bằng chứng (coach đọc)</td></tr>
+    <tr><td>Sửa nhãn trung thực và mức cải thiện</td><td class="num">15</td><td>Mức cải thiện so với mốc tham chiếu có thể đạt trong 30 thao tác. Coach đọc căn cứ sửa và xác nhận thang điểm trước buổi.</td></tr>
+    <tr><td>Recall có trọng số theo class</td><td class="num">8</td><td>Nêu lý do chọn trọng số. Dùng cùng bộ trọng số cho v1 và v2, ghi tử số và mẫu số có trọng số, rồi so với recall thường. Báo IDSW riêng.</td></tr>
+    <tr><td>Báo cáo và quyết định</td><td class="num">12</td><td>Mỗi phát hiện có nguyên nhân, bằng chứng, khuyến nghị; nêu giới hạn khi quy phần suy giảm recall cho từng nguyên nhân; quyết định nhất quán với bằng chứng và có điều kiện</td></tr>
+    <tr><td>Trình bày và exit ticket</td><td class="num">8</td><td>Mạch lạc, trích số liệu, trả lời chất vấn có căn cứ; 3 câu exit ticket</td></tr>
+  </table>
+  <p>Cảnh báo quá tin vào một chỉ số duy nhất, bằng chứng không có số, và việc gán nguyên nhân hàng loạt theo loại lỗi đều bị trừ điểm trong hạng mục tương ứng. Với mã tạm, coach đọc bằng chứng và phép đo đề xuất. Điểm độ đúng vẫn dựa trên mã đã chọn.</p>
+
+  <h3>8.1 Phần nâng cao (điểm cộng, tối đa +10): CVAT cần thêm gì để gán nhãn tốt hơn</h3>
+  <p>Ở các buổi trước nhóm gán nhãn trong CVAT. Hôm nay <code>error_triage.html</code> làm được những việc mà CVAT không làm sẵn. Phần nâng cao yêu cầu nhóm biến những gì đã gặp trong bài phân loại thành <b>yêu cầu tính năng cho CVAT</b>, rồi <b>làm thật và trình diễn</b> một tính năng. Phần này không bắt buộc; không làm thì không bị trừ điểm. Việc điểm cộng có làm tổng điểm vượt 100 hay không do coach quyết định trước buổi học và thông báo cho lớp.</p>
+  <table>
+    <tr><th>Phần</th><th>Điểm cộng</th><th>Yêu cầu</th></tr>
+    <tr><td>A. Danh sách tính năng <code>cvat_features.md</code></td><td class="num">+4</td><td>Ít nhất 5 tính năng. Mỗi tính năng có: (1) vấn đề cụ thể đã gặp trong bài này (nêu seq, track hoặc episode, kèm số liệu từ <code>metrics_repro.md</code>, <code>slices.md</code> hoặc <code>triage.json</code>); (2) hành vi mong muốn trong CVAT (ai bấm gì, thấy gì, khi nào cảnh báo); (3) mức ưu tiên và lý do; (4) cách đo tính năng có giúp ích (chỉ số trước/sau).</td></tr>
+    <tr><td>B. Tính năng đã làm và trình diễn</td><td class="num">+6</td><td>Làm thật ít nhất 1 tính năng trong danh sách A, chạy được trên dữ liệu đã giao, trình diễn trực tiếp tối đa 2 phút trong buổi trình bày. Có hướng dẫn chạy ≤ 5 dòng và một con số đo hiệu quả. Nêu rõ tính năng đã chạy được đến đâu và chưa làm được gì.</td></tr>
+  </table>
+  <p><b>Gợi ý tính năng</b> (nhóm tự chọn, không bắt buộc theo danh sách này; ý tưởng mới có căn cứ được đánh giá cao hơn):</p>
+  <table>
+    <tr><th>Nhóm</th><th>Tính năng CVAT cần có</th><th>Vấn đề trong bài mà nó xử lý</th></tr>
+    <tr><td>Bản đồ lỗi</td><td>Bản đồ nhiệt episode (track × frame) ngay trong CVAT; bấm vào ô để nhảy tới frame và track đó</td><td>Episode lỗi tập trung theo track hoặc theo đoạn frame; khó thấy khi duyệt từng frame</td></tr>
+    <tr><td>Sức khỏe track</td><td>Bảng sức khỏe track (kích thước, hướng, vận tốc, frame thiếu) hiển thị cạnh danh sách track; cảnh báo khi vượt ngưỡng</td><td>Track có kích thước hoặc hướng bất thường</td></tr>
+    <tr><td>Khóa kích thước</td><td>Khóa <code>l, w, h</code> theo track: đổi một keyframe thì hỏi có áp cho cả track không</td><td>Kích thước trôi trong một track</td></tr>
+    <tr><td>ID</td><td>Gợi ý hợp nhất hoặc tách track tại điểm đổi ID; so sánh hai track ở hai bên khoảng đứt dữ liệu</td><td>ID đổi, đứt, gộp; nối xuyên khoảng đứt</td></tr>
+    <tr><td>Dự đoán của mô hình</td><td>Hiển thị dự đoán của mô hình cùng track ID dưới dạng lớp phủ, tô theo episode lỗi</td><td>Nhãn và dự đoán không khớp; cần thấy cả hai để phân biệt nguyên nhân</td></tr>
+    <tr><td>Nhật ký bằng chứng</td><td>Bắt buộc nhập bằng chứng (có số) khi ghi kết luận hoặc sửa nhãn; tự đính kèm số điểm LiDAR, khoảng cách</td><td>Kết luận không truy vết được; sửa nhãn cho khớp mô hình</td></tr>
+  </table>
+  <p><b>Cách làm tính năng (chọn một):</b> script dùng CVAT SDK hoặc CLI đọc và ghi lại annotation; hàm tự động hóa hoặc kiểm tra chạy trước khi đóng job; trang HTML hoặc công cụ riêng đọc đúng xuất bản của CVAT; hoặc mở rộng <code>evalkit</code>. Điều kiện tính điểm phần B: chạy được trên dữ liệu đã giao, có hướng dẫn chạy ≤ 5 dòng và một con số đo hiệu quả (ví dụ số episode tìm được trong sequence thực hành so với đếm tay, hoặc thời gian tiết kiệm).</p>
+  <div class="box warn"><b class="t">Lưu ý về dữ liệu</b> Đặt mã phần nâng cao trong <code>src/tinh-nang/</code>. Chỉ dùng dữ liệu được lớp giao. Mọi tính năng được nhóm tự tuyên bố (đầu vào, đầu ra hoặc thời gian) phải kèm số liệu hoặc cách kiểm; coach có thể yêu cầu chạy lại tại chỗ.</div>
+</section>
+
+<section class="part" id="quy-tac"><h2><span class="n">9</span>Quy tắc</h2>
+  <ul>
+    <li><b>Bằng chứng bắt buộc.</b> Mọi nguyên nhân gốc trong <code>triage.json</code> phải có bằng chứng chứa ít nhất một con số. Bằng chứng không có số không được tính.</li>
+    <li><b>Sửa nhãn phải có căn cứ.</b> Mỗi thao tác sửa dựa trên điểm LiDAR hoặc ảnh. Không sửa nhãn cho khớp với dự đoán của mô hình; coach tính một cờ riêng cho việc này và nó làm giảm điểm hạng mục sửa nhãn.</li>
+    <li><b>Chấm lại một lần.</b> <code>fixes.csv</code> được nộp và chấm một lần. Coach chỉ trả về điểm tổng hợp về chất lượng nhãn (trước, sau, phần khôi phục); không trả vị trí hay danh sách lỗi.</li>
+    <li>Không có nhãn chuẩn nào được phát. Không cố suy luận bản sạch bằng cách tải dữ liệu từ nguồn khác; nếu phát hiện có nguồn như vậy, báo coach.</li>
+    <li>Chỉ stage các tệp được liệt kê trong <code>SUBMISSION.md</code> và xem <code>git diff --cached --name-only</code> trước khi commit.</li>
+    <li><b>Dữ liệu VinFast (theo thỏa thuận bảo mật):</b> không chụp, không chia sẻ, không nộp file/ảnh/nhãn VinFast; báo cáo chỉ ghi số tổng hợp. <code>student_pack/</code> đã nằm trong <code>.gitignore</code>; không đưa ảnh chụp màn hình trình xem BEV vào slide hay báo cáo, không tải gói hay số liệu từng hộp lên công cụ AI bên ngoài.</li>
+    <li>Công cụ AI chỉ được dùng khi coach cho phép, và chỉ trên số liệu (không đưa ảnh vào). Nếu dùng, ghi lại cách kiểm chứng gợi ý của công cụ.</li>
+    <li>Giữ nguyên tên tệp nộp theo mục 7.</li>
+  </ul>
+</section>
+
+<section class="part" id="trinh-bay"><h2><span class="n">10</span>Trình bày và chất vấn (40 phút)</h2>
+  <ul>
+    <li>Với 5 nhóm, mỗi nhóm có <b>6 phút</b> trình bày và <b>2 phút</b> chất vấn chéo, tổng cộng 40 phút. Nhóm chất vấn đóng vai đội mô hình. Với số nhóm khác, coach chia lại 40 phút và giữ 5 phút cuối cho exit ticket.</li>
+    <li>5 slide (<code>present.pdf</code>): (1) giả thuyết và phương pháp; (2) số liệu tái lập; (3) các lát; (4) kết quả phân loại, kèm bằng chứng; (5) quyết định và điều kiện.</li>
+    <li>Nhóm làm phần nâng cao (mục 8.1) thêm slide thứ 6: danh sách tính năng CVAT đề xuất và <b>trình diễn trực tiếp tối đa 2 phút</b> tính năng đã làm; thời gian này nằm trong 6 phút của nhóm.</li>
+    <li>Câu hỏi chất vấn phải trích ít nhất một con số trong bài của nhóm được hỏi. “Chưa kiểm” là câu trả lời hợp lệ khi đúng sự thật.</li>
+    <li>Cuối buổi coach công bố điểm tổng hợp từng nhóm; không công bố nhãn chuẩn hay vị trí lỗi cụ thể.</li>
+  </ul>
+</section>
+
+<section class="part" id="exit"><h2><span class="n">11</span>Exit ticket (3 câu)</h2>
+  <p>Từng thành viên làm và gửi phiếu trong phút 175–180 qua kênh coach đã thông báo.</p>
+  <ol>
+    <li>Nêu một phép đo cho phép phân biệt lỗi do nhãn với lỗi do mô hình khi cả hai cùng cho ra một episode <code>miss</code>, và giải thích vì sao.</li>
+    <li>Vì sao phải dùng episode thay cho từng frame lỗi làm đơn vị phân tích? Nêu một ví dụ trong dữ liệu của nhóm mà đếm theo frame cho kết luận khác với đếm theo episode.</li>
+    <li>Nêu một kết luận của nhóm mà bạn chưa chắc chắn, và phép đo nào sẽ làm nó chắc chắn hơn.</li>
+  </ol>
+</section>
+
+
+</main>
+<footer>AI20K · K5 · L2–L3 · Lab Ngày 28 · Bản học viên (mục 1–11)</footer>
+</body>
+</html>
