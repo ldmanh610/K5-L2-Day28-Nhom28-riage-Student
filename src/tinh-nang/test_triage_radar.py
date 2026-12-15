@@ -1,4 +1,4 @@
-"""Kiểm thử đơn vị và tích hợp cho Triage Radar v3.0 (src/tinh-nang/triage_radar.py)."""
+"""Kiểm thử đơn vị, stress-test tổng hợp và tích hợp cho Triage Radar v4.0."""
 from __future__ import annotations
 
 import importlib.util
@@ -23,7 +23,6 @@ radar = _load_radar()
 
 
 def _synthetic_seqs():
-    """Tạo bộ sequence giả lập tối giản để kiểm thử validator & CUSUM không phụ thuộc student_pack."""
     labels = {
         "frame": np.array([0, 1, 2, 3, 4, 0, 1, 5, 6], dtype=int),
         "ts": np.array([0, 1000, 2000, 3000, 4000, 0, 1000, 5000, 6000], dtype=np.int64),
@@ -40,7 +39,6 @@ def _synthetic_seqs():
 def test_azimuth_sector_normal_and_wrap():
     assert radar._in_azimuth_sector(60.0, 0.0, 120.0)
     assert not radar._in_azimuth_sector(-140.0, 0.0, 120.0)
-    # Cung cắt qua ±180° (160° .. -160°)
     assert radar._in_azimuth_sector(175.0, -160.0, 160.0)
     assert radar._in_azimuth_sector(-175.0, -160.0, 160.0)
     assert not radar._in_azimuth_sector(0.0, -160.0, 160.0)
@@ -48,7 +46,6 @@ def test_azimuth_sector_normal_and_wrap():
 
 def test_validate_fixes_dynamic_split_merge_and_errors(tmp_path: Path):
     seqs = _synthetic_seqs()
-    # Hợp lệ: split 1101 tại f=3 -> sinh ID 30001 (f=3,4); rồi set_yaw trên 30001 ở f=4; rồi merge 1103 vào 1102 (không trùng frame)
     ok_csv = tmp_path / "ok.csv"
     ok_csv.write_text(
         "op,seq,track,a1,a2,a3,a4\n"
@@ -61,64 +58,38 @@ def test_validate_fixes_dynamic_split_merge_and_errors(tmp_path: Path):
         encoding="utf-8",
     )
     res_ok = radar.validate_fixes_csv(ok_csv, seqs)
-    assert res_ok["n_rows"] == 6
-    assert res_ok["n_errors"] == 0
-    assert res_ok["rows"][0]["new_id"] == 30001
+    assert res_ok["n_rows"] == 6 and res_ok["n_errors"] == 0 and res_ok["rows"][0]["new_id"] == 30001
 
-    # Lỗi: merge hai track trùng frame (1101 và 1102 đều có f=0,1)
     bad_csv = tmp_path / "bad.csv"
-    bad_csv.write_text(
-        "op,seq,track,a1,a2,a3,a4\n"
-        "merge,sequence_01,1101,1102,,,\n",
-        encoding="utf-8",
-    )
-    res_bad = radar.validate_fixes_csv(bad_csv, seqs)
-    assert res_bad["n_errors"] == 1
+    bad_csv.write_text("op,seq,track,a1,a2,a3,a4\nmerge,sequence_01,1101,1102,,,\n", encoding="utf-8")
+    assert radar.validate_fixes_csv(bad_csv, seqs)["n_errors"] == 1
 
 
 def test_validate_fixes_add_label_flag_and_row_cap(tmp_path: Path):
     seqs = _synthetic_seqs()
     add_csv = tmp_path / "add.csv"
-    add_csv.write_text(
-        "op,seq,track,a1,a2,a3,a4\n"
-        "add_label,sequence_01,9001,2,4,1,\n",
-        encoding="utf-8",
-    )
-    # Mặc định parser 6 op phải từ chối add_label
+    add_csv.write_text("op,seq,track,a1,a2,a3,a4\nadd_label,sequence_01,9001,2,4,1,\n", encoding="utf-8")
     assert radar.validate_fixes_csv(add_csv, seqs, allow_add_label=False)["n_errors"] == 1
-    # Chế độ thử nghiệm Tính năng #6 chấp nhận add_label hợp lệ
     assert radar.validate_fixes_csv(add_csv, seqs, allow_add_label=True)["n_errors"] == 0
 
-    # Quá 30 dòng phải báo lỗi
     cap_csv = tmp_path / "cap.csv"
     lines = ["op,seq,track,a1,a2,a3,a4"] + ["set_class,sequence_01,1101,1,,," for _ in range(31)]
     cap_csv.write_text("\n".join(lines) + "\n", encoding="utf-8")
     res_cap = radar.validate_fixes_csv(cap_csv, seqs)
-    assert not res_cap["within_limit"]
-    assert res_cap["n_errors"] >= 1
+    assert not res_cap["within_limit"] and res_cap["n_errors"] >= 1
 
 
 def test_cusum_zero_fp_on_clean_and_detects_drop():
-    # Tạo 2 sequence tổng hợp: sequence_02 sạch (90% khớp mọi frame), sequence_03 sập về 10% từ f=8..14
     def _make_seq(name: str, drop_frames: set[int]):
-        frames, ids, boxes, clss = [], [], [], []
-        lab_match = []
+        frames, ids, boxes, clss, lab_match = [], [], [], [], []
         for f in range(20):
             for k in range(10):
-                frames.append(f)
-                ids.append(1100 + k)
-                boxes.append([10.0 + k, 0.0, 0.0, 4.0, 1.8, 1.5, 0.0])
-                clss.append(1)
-                if f in drop_frames:
-                    lab_match.append(0 if k == 0 else -1)
-                else:
-                    lab_match.append(0 if k < 9 else -1)
+                frames.append(f); ids.append(1100 + k)
+                boxes.append([10.0 + k, 0.0, 0.0, 4.0, 1.8, 1.5, 0.0]); clss.append(1)
+                lab_match.append((0 if k == 0 else -1) if f in drop_frames else (0 if k < 9 else -1))
         seq = {
             "name": name, "n_frames": 20,
-            "labels": {
-                "frame": np.array(frames, int), "id": np.array(ids, int),
-                "box": np.array(boxes, float), "cls": np.array(clss, int),
-            },
+            "labels": {"frame": np.array(frames, int), "id": np.array(ids, int), "box": np.array(boxes, float), "cls": np.array(clss, int)},
         }
         return seq, {"lab_match": np.array(lab_match, int)}
 
@@ -127,8 +98,69 @@ def test_cusum_zero_fp_on_clean_and_detects_drop():
     cusum = radar.detect_cusum_changepoints({"sequence_02": s2, "sequence_03": s3}, {"sequence_02": m2, "sequence_03": m3})
     assert cusum["baseline_false_positives"] == 0
     s3_alerts = [a for a in cusum["alerts"] if a["seq"] == "sequence_03"]
-    assert len(s3_alerts) == 1
-    assert s3_alerts[0]["start_frame"] in (8, 9)
+    assert len(s3_alerts) == 1 and s3_alerts[0]["start_frame"] in (8, 9)
+
+
+def test_v4_synthetic_stress_test_all_five_scenarios():
+    res = radar.run_synthetic_stress_test()
+    assert res["all_passed"] is True
+    assert res["n_passed"] == res["n_total"] == 5
+
+
+def test_v4_release_gate_hold_vs_release_and_manifest():
+    fx_clean = {"exists": True, "n_rows": 30, "n_errors": 0, "within_limit": True}
+    wr_bad = {
+        "class5_ge20pts": {"gt": 100, "tp1": 95, "tp2": 35},
+        "idsw_total": {"v1_consec": 20, "v2_consec": 51},
+        "weighted_safety": {"r1_pct": 83.5, "r2_pct": 76.3, "delta_pp": -7.2},
+    }
+    g_hold = radar.evaluate_release_gate(wr_bad, fx_clean, privacy_leaks=[])
+    assert g_hold["verdict"] == "HOLD" and g_hold["passed_gates"] == 2
+
+    wr_good = {
+        "class5_ge20pts": {"gt": 100, "tp1": 95, "tp2": 96},
+        "idsw_total": {"v1_consec": 20, "v2_consec": 22},
+        "weighted_safety": {"r1_pct": 83.5, "r2_pct": 85.0, "delta_pp": 1.5},
+    }
+    g_rel = radar.evaluate_release_gate(wr_good, fx_clean, privacy_leaks=[])
+    assert g_rel["verdict"] == "RELEASE" and g_rel["passed_gates"] == g_rel["total_gates"]
+
+    # Rò rỉ 1 file cấm phải lập tức chặn thành HOLD
+    g_leak = radar.evaluate_release_gate(wr_good, fx_clean, privacy_leaks=["student_pack/secret.bin"])
+    assert g_leak["verdict"] == "HOLD"
+
+    manifest = radar.generate_privacy_manifest(REPO_ROOT)
+    assert manifest["n_files"] >= 10
+    assert all(len(e["sha256"]) == 64 for e in manifest["files"])
+
+
+def test_v4_cohens_kappa_and_disagreement_log():
+    a = {"e1": "MDL", "e2": "LBL", "e3": "SNS", "e4": "PRC", "e5": "MDL"}
+    b_same = dict(a)
+    res_perf = radar.compute_cohens_kappa(a, b_same)
+    assert res_perf["agreement_pct"] == 100.0 and res_perf["cohens_kappa"] == 1.0 and res_perf["disagreements"] == []
+
+    b_diff = {"e1": "MDL", "e2": "LBL", "e3": "PRC", "e4": "PRC", "e5": "MDL"}
+    res_part = radar.compute_cohens_kappa(a, b_diff)
+    assert res_part["matched"] == 4 and len(res_part["disagreements"]) == 1
+    assert res_part["disagreements"][0]["ep"] == "e3"
+    assert 0.5 < res_part["cohens_kappa"] < 1.0
+
+
+def test_v4_active_learning_queue_prioritizes_vru():
+    eps = [
+        {"ep": "01-miss-L1-1", "seq": "sequence_01", "type": "miss", "cls": 1, "f0": 1, "f1": 3, "n_frames": 3, "pts_med": 60, "dist": 18.0},
+        {"ep": "04-miss-L2-5", "seq": "sequence_04", "type": "miss", "cls": 5, "f0": 5, "f1": 8, "n_frames": 4, "pts_med": 80, "dist": 16.0},
+        {"ep": "03-miss-L3-9", "seq": "sequence_03", "type": "miss", "cls": 5, "f0": 9, "f1": 10, "n_frames": 2, "pts_med": 0, "dist": 30.0},
+    ]
+    smap = {
+        "01-miss-L1-1": {"suggested_cause": "MDL"},
+        "04-miss-L2-5": {"suggested_cause": "MDL"},
+        "03-miss-L3-9": {"suggested_cause": "SNS"},
+    }
+    q = radar.build_active_learning_queue(eps, smap, top_k=10)
+    assert q["total_mined"] == 2
+    assert q["top_queue"][0]["ep"] == "04-miss-L2-5"  # Class 5 VRU ưu tiên trên Class 1
 
 
 def test_integration_on_student_pack_if_present():
@@ -142,12 +174,9 @@ def test_integration_on_student_pack_if_present():
     m_v1 = {s: radar.match_all(seqs_v1[s], 0.3) for s in radar.SEQS}
     m_v2 = {s: radar.match_all(seqs_v2[s], 0.3) for s in radar.SEQS}
 
-    # 1) CUSUM 0 cờ giả trên sequence_02 sạch
     cusum = radar.detect_cusum_changepoints(seqs_v2, m_v2, baseline_seq="sequence_02")
-    assert cusum["baseline_false_positives"] == 0
-    assert len(cusum["alerts"]) >= 3
+    assert cusum["baseline_false_positives"] == 0 and len(cusum["alerts"]) >= 3
 
-    # 2) fixes.csv đạt 30/30 dòng, 0 lỗi và mô phỏng tác động cải thiện đối xứng cả v1 & v2
     fixes_path = REPO_ROOT / "ket-qua" / "fixes.csv"
     fx = radar.validate_fixes_csv(fixes_path, seqs_v2)
     assert fx["n_rows"] == 30 and fx["n_errors"] == 0
@@ -162,3 +191,7 @@ def test_integration_on_student_pack_if_present():
     assert sim["recall_v2_after"] > sim["recall_v2_before"]
     assert abs((sim["recall_v2_after"] - sim["recall_v2_before"]) - (sim["recall_v1_after"] - sim["recall_v1_before"])) < 0.2
     assert sim["episodes_v2_after"] < sim["episodes_v2_before"]
+
+    # Release-Gate trên dữ liệu thật phải chốt HOLD (nhất quán 100% với ket-qua/decision.md)
+    gate = radar.evaluate_release_gate(wr_before, fx, radar.scan_repo_privacy_leaks(REPO_ROOT))
+    assert gate["verdict"] == "HOLD"
