@@ -44,7 +44,7 @@ Trọng số dương theo mức nghiêm trọng an toàn: Class 1 = 1 (xe con, n
 
 So với recall thường, mức chênh lệch v1 → v2 **tăng gấp đôi**: `−3,6` → `−7,3` điểm %; riêng Class 5 chiếm `630/679 (92,8%)` tổng mất trọng số. Kiểm độ nhạy với bộ tối giản `(1,1,1,2,2)`: `83,5% (7231/8658)` → `78,1% (6762/8658)` (−5,4 điểm %) — kết luận không đổi. IDSW báo riêng: `49 → 94` (+91,8%; Class 1 `39→66`, Class 4 `2→11`, Class 5 `0→7`); liền kề `27 → 51` (+88,9%).
 
-## Quyết định: Release / Hold / Rework — điều kiện: …
+## Quyết định: Hold (mô hình v2) & Rework (nhãn và quy trình) — điều kiện mở lại
 
 - **Mô hình v2: Hold** — recall/precision/IDSW đều suy giảm có bằng chứng; chưa release. Điều kiện mở lại: weighted recall trên lát Class 5 `≥20` điểm ≥ mức v1, và IDSW liền kề ≤ 30.
 - **Nhãn sequence (theo `fixes.csv` + phân loại):** Rework — áp 30 thao tác sửa có bằng chứng LiDAR; các đoạn mất cung SNS và lệch frame PRC cần xử lý ở tầng dữ liệu/quy trình trước khi đánh giá lại.
